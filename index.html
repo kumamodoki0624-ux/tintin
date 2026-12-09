@@ -22,7 +22,7 @@ button,input,select{font:inherit;font-size:16px}
 .note{color:var(--mute);font-size:14px}
 [hidden]{display:none!important}
 [data-el]{color:#fff;font-weight:700;border-radius:6px;padding:0 6px;white-space:nowrap}
-[data-el="炎"]{background:#e0452b}[data-el="水"]{background:#2585d9}[data-el="木"]{background:#2b9a4c}[data-el="光"]{background:#d9a300}[data-el="闇"]{background:#6b3fa0}
+[data-el="炎"]{background:#e0452b}[data-el="水"]{background:#2585d9}[data-el="木"]{background:#2b9a4c}[data-el="光"]{background:#d9a300}[data-el="闇"]{background:#6b3fa0}[data-el="死"]{background:#111;box-shadow:0 0 0 1px #888 inset}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
@@ -74,6 +74,8 @@ button,input,select{font:inherit;font-size:16px}
   <li><b>コンボ</b>：攻撃力が連番（2・3・4 など）の武器はまとめて1回の攻撃にできます。攻撃力は合計。全体攻撃の武器は入れられません。</li>
   <li>攻撃されたら<b>防具を何枚でも重ねて</b>防げます。反射の鏡ではね返された側も、防具で防げます。</li>
   <li><b>属性</b>：全員にランダムな守護属性がつきます。炎→木→水→炎、光⇄闇の向きで有利なら1.5倍、不利なら半分。さらに属性ごとの追加効果があります（ゲーム画面に常に表示）。</li>
+  <li>全員に守護ボーナスがあります（炎 攻撃+1・水 毎ターンMP+1・木 毎ターンHP+1・光 回復+3・闇 受けるダメージ-1）。同じ属性の防具はその属性の攻撃に2倍効きます。</li>
+  <li><b>死</b>属性の「死神のルーレット」は1〜6のダメージ。1でも通れば即死です。</li>
   <li><b>毒</b>は重なります。くらうたびに毎ターンのダメージが1ずつ増え、解毒すると全部消えます。</li>
   <li>倒れてもターンは回ってきて、毎回5%の確率でHP10で復活します。</li>
   <li>レアリティは C・UC・R・SR・SSR・UR。SSRとURを持っている人は全員に見えます。手札はドラッグ（スマホは長押し）で並び替えられます。</li>
@@ -143,9 +145,11 @@ button,input,select{font:inherit;font-size:16px}
 </style>
 <section id="game" class="wrap" hidden>
  <div class="pls" id="pls"></div>
- <div class="elem" aria-label="属性表">
-  <div class="cyc"><b>相性</b><span data-el="炎">炎</span>→<span data-el="木">木</span>→<span data-el="水">水</span>→<span data-el="炎">炎</span>　<span data-el="光">光</span>⇄<span data-el="闇">闇</span><em>矢印の先の守護属性に有利 ×1.5／逆向きは不利 ×0.5</em></div>
-  <div class="efx"><b style="color:var(--ink)">効果</b><span><span data-el="炎">炎</span> やけど（2ダメ×2ターン）</span><span><span data-el="水">水</span> 凍結（次の番を休み）</span><span><span data-el="木">木</span> 毒+1</span><span><span data-el="光">光</span> 防具を1枚破壊</span><span><span data-el="闇">闇</span> 聖なる盾・天の羽衣以外の防具が効かない</span></div>
+ <div class="elem" aria-label="属性表と排出率">
+  <div class="cyc"><b>相性</b><span data-el="炎">炎</span>→<span data-el="木">木</span>→<span data-el="水">水</span>→<span data-el="炎">炎</span>　<span data-el="光">光</span>⇄<span data-el="闇">闇</span><em>矢印の先の守護属性に有利 ×1.5／逆向きは不利 ×0.5／同じ属性の防具は2倍効く</em></div>
+  <div class="efx"><b style="color:var(--ink)">攻撃効果</b><span><span data-el="炎">炎</span> やけど（2ダメ×2ターン）</span><span><span data-el="水">水</span> 相手のMP-3</span><span><span data-el="木">木</span> 毒+1</span><span><span data-el="光">光</span> 自分のHP+3</span><span><span data-el="闇">闇</span> 光と闇の防具しか効かない</span><span><span data-el="死">死</span> 1ダメでも通れば即死</span></div>
+  <div class="efx"><b style="color:var(--ink)">守護ボーナス</b><span><span data-el="炎">炎</span> 攻撃+1</span><span><span data-el="水">水</span> 毎ターンMP+1</span><span><span data-el="木">木</span> 毎ターンHP+1</span><span><span data-el="光">光</span> 回復量+3</span><span><span data-el="闇">闇</span> 受けるダメージ-1</span></div>
+  <div class="efx" id="rates"></div>
  </div>
  <div class="stage"><div><h2 id="sh"></h2><div class="tm" id="tm"></div><div id="sc"></div></div><ul class="lg" id="lg"></ul></div>
  <details class="logall" id="logall"><summary id="logsum">これまでのログ</summary><ol id="logl"></ol></details>
@@ -183,6 +187,13 @@ button,input,select{font:inherit;font-size:16px}
 .quake{animation:quake .5s}.quake2{animation:quake .9s}
 @keyframes quake{10%,50%,90%{transform:translate(-8px,4px)}30%,70%{transform:translate(8px,-5px)}}
 </style>
+<style>
+#rou{position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:#000b;cursor:pointer}
+#rou>div{background:#111;color:#fff;border:3px solid #888;border-radius:20px;padding:20px 28px;text-align:center;display:grid;gap:6px;min-width:240px}
+#rou .rn{font-family:"Dela Gothic One";font-size:110px;line-height:1;color:#ff3b3b;text-shadow:0 0 20px #ff0000aa}
+#rou .rn.stop{animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
+</style>
+<div id="rou" hidden><div><b>死神のルーレット</b><div class="rn" id="rn">?</div><div class="note" id="rt" style="color:#ccc"></div></div></div>
 <div id="fx" hidden><canvas id="fxc"></canvas><div class="rays"></div><div class="fxin"><div class="fxt" id="fxt">SSR</div><div id="fxcard"></div><div class="fxs" id="fxs">激レア降臨！！</div><div class="fxn">タップで閉じる</div></div></div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -192,22 +203,25 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 /* ---- カード ---- t:w武器 a防具 i道具 m奇跡 / el:属性 / r:レアリティ / mp:消費MP / hp,mg:回復量 */
 const C={
-1:{n:'小石',t:'w',v:1,r:'C'},2:{n:'木の棒',t:'w',v:2,r:'C'},3:{n:'ナイフ',t:'w',v:3,r:'C'},4:{n:'こん棒',t:'w',v:4,r:'C'},
-5:{n:'鉄の剣',t:'w',v:5,r:'UC'},6:{n:'毒の短剣',t:'w',v:3,el:'木',r:'UC'},7:{n:'炎の剣',t:'w',v:6,el:'炎',r:'UC'},14:{n:'長槍',t:'w',v:6,r:'UC'},15:{n:'水の鞭',t:'w',v:5,el:'水',r:'UC'},
-8:{n:'闇の鎌',t:'w',v:7,el:'闇',r:'R'},9:{n:'大斧',t:'w',v:8,r:'R'},10:{n:'雷の槍',t:'w',v:4,all:1,el:'光',r:'R'},
-11:{n:'雷神の槌',t:'w',v:9,el:'光',r:'SR'},12:{n:'竜殺しの剣',t:'w',v:10,el:'炎',r:'SR'},13:{n:'神剣ラグナ',t:'w',v:16,el:'光',pierce:1,r:'SSR'},
-20:{n:'木の盾',t:'a',v:2,r:'C'},21:{n:'革の鎧',t:'a',v:3,r:'C'},22:{n:'鉄の盾',t:'a',v:4,r:'UC'},23:{n:'トゲの盾',t:'a',v:3,e:'thorn',r:'UC'},28:{n:'マジックシールド',t:'a',v:8,mp:3,r:'UC'},
-24:{n:'重鎧',t:'a',v:6,r:'R'},25:{n:'聖なる盾',t:'a',v:5,e:'holy',r:'R'},26:{n:'反射の鏡',t:'a',v:0,e:'mirror',r:'SSR'},27:{n:'天の羽衣',t:'a',v:10,e:'divine',r:'SSR'},
+1:{n:'小石',t:'w',v:1,r:'C'},2:{n:'木の棒',t:'w',v:2,r:'C'},3:{n:'ナイフ',t:'w',v:3,r:'C'},4:{n:'こん棒',t:'w',v:4,r:'C'},5:{n:'鉄の剣',t:'w',v:5,r:'UC'},14:{n:'長槍',t:'w',v:6,r:'UC'},9:{n:'大斧',t:'w',v:8,r:'R'},
+7:{n:'炎の剣',t:'w',v:6,el:'炎',r:'UC'},40:{n:'ファイア',t:'m',v:7,el:'炎',mp:3,r:'UC'},12:{n:'竜殺しの剣',t:'w',v:10,el:'炎',r:'SR'},47:{n:'メテオ',t:'m',v:12,all:1,el:'炎',mp:8,r:'SSR'},
+15:{n:'水の鞭',t:'w',v:5,el:'水',r:'UC'},61:{n:'アクア',t:'m',v:6,el:'水',mp:3,r:'UC'},58:{n:'ブリザード',t:'m',v:6,all:1,el:'水',mp:6,r:'SR'},64:{n:'海神の三叉槍',t:'w',v:13,el:'水',r:'SSR'},
+6:{n:'毒の短剣',t:'w',v:3,el:'木',r:'UC'},62:{n:'毒霧',t:'m',v:3,all:1,el:'木',mp:4,r:'UC'},65:{n:'世界樹の枝',t:'w',v:9,el:'木',r:'SR'},66:{n:'森羅の弓',t:'w',v:12,el:'木',r:'SSR'},
+10:{n:'雷の槍',t:'w',v:4,all:1,el:'光',r:'UC'},44:{n:'サンダー',t:'m',v:5,all:1,el:'光',mp:5,r:'UC'},11:{n:'雷神の槌',t:'w',v:9,el:'光',r:'SR'},13:{n:'神剣ラグナ',t:'w',v:16,el:'光',pierce:1,r:'SSR'},
+8:{n:'闇の鎌',t:'w',v:6,el:'闇',r:'UC'},45:{n:'ドレイン',t:'m',v:6,el:'闇',drain:1,mp:4,r:'UC'},67:{n:'魔剣グラム',t:'w',v:9,el:'闇',r:'SR'},68:{n:'冥王の大鎌',t:'w',v:12,el:'闇',drain:1,r:'SSR'},
+69:{n:'死神のルーレット',t:'m',e:'death',el:'死',mp:5,r:'SR'},63:{n:'原初の剣',t:'w',v:20,e:'true',r:'UR',hide:1},
+20:{n:'木の盾',t:'a',v:2,r:'C'},29:{n:'鍋のふた',t:'a',v:2,r:'C'},21:{n:'革の鎧',t:'a',v:3,r:'C'},22:{n:'鉄の盾',t:'a',v:4,r:'UC'},70:{n:'鎖かたびら',t:'a',v:5,r:'UC'},23:{n:'トゲの盾',t:'a',v:3,e:'thorn',r:'UC'},28:{n:'マジックシールド',t:'a',v:8,mp:3,r:'UC'},
+71:{n:'炎のマント',t:'a',v:4,el:'炎',r:'UC'},72:{n:'水のヴェール',t:'a',v:4,el:'水',r:'UC'},73:{n:'木の鎧',t:'a',v:4,el:'木',r:'UC'},25:{n:'聖なる盾',t:'a',v:4,el:'光',e:'holy',r:'UC'},74:{n:'闇のローブ',t:'a',v:4,el:'闇',r:'UC'},
+24:{n:'重鎧',t:'a',v:6,r:'R'},75:{n:'大盾',t:'a',v:7,r:'R'},76:{n:'竜鱗の鎧',t:'a',v:9,r:'SR'},77:{n:'身代わり人形',t:'a',v:0,e:'decoy',r:'SR'},26:{n:'反射の鏡',t:'a',v:0,e:'mirror',r:'SSR'},27:{n:'天の羽衣',t:'a',v:10,e:'divine',r:'SSR'},
 30:{n:'薬草',t:'i',hp:6,r:'C'},36:{n:'おにぎり',t:'i',hp:4,mg:1,r:'C'},31:{n:'魔力の水',t:'i',mg:5,r:'C'},
 32:{n:'解毒薬',t:'i',hp:2,cure:1,r:'UC'},37:{n:'マナの泉',t:'i',mg:8,r:'UC'},
 33:{n:'秘薬',t:'i',hp:12,r:'R'},38:{n:'月のしずく',t:'i',hp:3,mg:12,r:'R'},39:{n:'ギャンブルダイス',t:'i',e:'dice',r:'R'},
 34:{n:'神の恵み',t:'i',hp:10,mg:5,r:'SR'},35:{n:'エリクサー',t:'i',hp:18,cure:1,r:'SR'},50:{n:'時の砂時計',t:'i',e:'again',r:'SR'},
 51:{n:'SSR確定10連ガチャチケット',t:'i',e:'gacha',r:'SSR'},52:{n:'金ピカの王冠',t:'i',hp:1,e:'crown',r:'SSR'},53:{n:'不死鳥の羽',t:'i',e:'phoenix',r:'UR'},
-40:{n:'ファイア',t:'m',v:7,el:'炎',mp:3,r:'UC'},61:{n:'アクア',t:'m',v:6,el:'水',mp:3,r:'UC'},41:{n:'ヒール',t:'m',hp:10,mp:3,r:'UC'},42:{n:'強奪',t:'m',e:'steal',mp:2,r:'UC'},
-54:{n:'吸魔',t:'m',e:'mpsteal',mp:0,r:'R'},43:{n:'呪い',t:'m',e:'curse',mp:3,r:'R'},55:{n:'封印の鎖',t:'m',e:'lock',mp:3,r:'R'},62:{n:'毒霧',t:'m',v:3,all:1,el:'木',mp:4,r:'R'},
-44:{n:'サンダー',t:'m',v:5,all:1,el:'光',mp:5,r:'R'},45:{n:'ドレイン',t:'m',v:6,el:'闇',drain:1,mp:4,r:'R'},56:{n:'地震',t:'m',e:'quake',mp:4,r:'R'},
-57:{n:'魔力解放',t:'m',e:'burst',r:'SR'},58:{n:'ブリザード',t:'m',v:6,all:1,el:'水',mp:6,r:'SR'},46:{n:'聖なる加護',t:'m',e:'shield',mp:4,r:'SR'},59:{n:'魂の交換',t:'m',e:'handswap',mp:5,r:'SR'},
-47:{n:'メテオ',t:'m',v:12,all:1,el:'炎',mp:8,r:'SSR'},48:{n:'カオス',t:'m',e:'swap',mp:6,r:'SSR'},60:{n:'ラグナロク',t:'m',e:'ragnarok',mp:10,r:'UR'}};
+41:{n:'ヒール',t:'m',hp:10,mp:3,r:'UC'},42:{n:'強奪',t:'m',e:'steal',mp:2,r:'UC'},
+54:{n:'吸魔',t:'m',e:'mpsteal',mp:0,r:'R'},43:{n:'呪い',t:'m',e:'curse',mp:3,r:'R'},55:{n:'封印の鎖',t:'m',e:'lock',mp:3,r:'R'},56:{n:'地震',t:'m',e:'quake',mp:4,r:'R'},
+57:{n:'魔力解放',t:'m',e:'burst',r:'SR'},46:{n:'聖なる加護',t:'m',e:'shield',mp:4,r:'SR'},59:{n:'魂の交換',t:'m',e:'handswap',mp:5,r:'SR'},
+48:{n:'カオス',t:'m',e:'swap',mp:6,r:'SSR'},60:{n:'ラグナロク',t:'m',e:'ragnarok',mp:10,r:'UR'}};
 const RW={C:40,UC:27,R:18,SR:9.5,SSR:4.5,UR:1},RL=['C','UC','R','SR','SSR','UR'];
 const POOL=[];{const cnt={};for(const id in C)cnt[C[id].r]=(cnt[C[id].r]||0)+1;let s=0;for(const id in C){s+=RW[C[id].r]/cnt[C[id].r];POOL.push([s,+id])}}
 const draw=()=>{const x=Math.random()*POOL[POOL.length-1][0];return POOL.find(p=>p[0]>=x)[1]};
@@ -216,25 +230,26 @@ const ELS=['炎','水','木','光','闇'],BEAT={炎:'木',木:'水',水:'炎',�
 const mult=(a,d)=>!a||!d?1:BEAT[a]===d?1.5:BEAT[d]===a?.5:1;
 const scaled=(v,m)=>m>1?Math.floor(v*1.5):m<1?Math.ceil(v/2):v;
 const TGT=['steal','mpsteal','curse','lock','handswap','swap'];
-const kind=c=>c.t==='a'?'arm':c.e==='phoenix'?'pas':(c.t==='w'||c.v||c.e==='burst')?'atk':TGT.includes(c.e)?'tgt':'self';
+const kind=c=>c.t==='a'?'arm':c.e==='phoenix'?'pas':(c.t==='w'||c.v||c.e==='burst'||c.e==='death')?'atk':TGT.includes(c.e)?'tgt':'self';
 const needT=c=>kind(c)==='tgt'||(kind(c)==='atk'&&!c.all);
 const cost=(c,p)=>c.e==='burst'?(p.mp>=1?p.mp:999):(c.t==='a'?0:c.mp||0);
 const comboOK=cs=>{if(cs.length<2||!cs.every(c=>c&&c.t==='w'&&!c.all))return false;const v=cs.map(c=>c.v).sort((a,b)=>a-b);return v.every((x,i)=>!i||x===v[i-1]+1)};
 const SP={dice:'50%で他の全員に5ダメ／外れたら自分に5ダメ',again:'もう一度行動できる（1枚引く）',gacha:'手札を全部捨てて10枚引く（SSR1枚以上確定）',phoenix:'持っているだけで、倒れた時にHP20で復活',crown:'HP+1。持っているだけで威圧感',
- steal:'相手の手札を1枚奪う',swap:'相手とHPを入れかえる',curse:'相手に毒+2',shield:'次の攻撃を1回無効',lock:'相手を3ターン封印（1回に1枚しか出せない）',mpsteal:'相手のMPを4奪う',quake:'他の全員の防具を1枚ずつ壊す',handswap:'相手と手札を丸ごと交換',ragnarok:'他の全員のHPを半分にする',burst:'MPを全部使い、MP×2の攻撃'};
+ steal:'相手の手札を1枚奪う',swap:'相手とHPを入れかえる',curse:'相手に毒+2',shield:'次の攻撃を1回無効',lock:'相手を3ターン封印（1回に1枚しか出せない）',mpsteal:'相手のMPを4奪う',quake:'他の全員の防具を1枚ずつ壊す',handswap:'相手と手札を丸ごと交換',ragnarok:'他の全員のHPを半分にする',burst:'MPを全部使い、MP×2の攻撃',death:'1〜6のルーレットダメージ。1でも通れば即死',true:'防御・反射・加護をすべて無視する'};
 function desc(c){const k=kind(c);
- if(c.e==='burst')return SP.burst;
+ if(c.e==='burst'||c.e==='death'||c.e==='true')return (c.e==='true'?'攻撃・':'')+SP[c.e];
  if(k==='atk')return '攻撃'+(c.all?'・全員':'')+(c.drain?'・吸収':'')+(c.pierce?'・防御半減':'');
- if(k==='arm')return c.e==='mirror'?'攻撃をはね返す':'防御'+({holy:'・闇も防ぐ',divine:'・闇も防ぐ・追加効果無効',thorn:'・相手に2ダメ'}[c.e]||'');
+ if(k==='arm')return c.e==='mirror'?'攻撃をはね返す':c.e==='decoy'?'攻撃を1回完全に防ぐ（闇も）':'防御'+({holy:'・闇も防ぐ',divine:'・闇も防ぐ・追加効果無効',thorn:'・相手に2ダメ'}[c.e]||'')+(c.el?`・${c.el}の攻撃に2倍`:'')+(c.mp?`・MP${c.mp}使う`:'');
  if(SP[c.e])return SP[c.e];
  return [c.hp?`HP+${c.hp}`:'',c.mg?`MP+${c.mg}`:'',c.cure?'毒を全部治す':''].filter(Boolean).join('・')}
-const SYM={mirror:'↺',swap:'⇄',steal:'奪',curse:'毒',shield:'盾',lock:'封',mpsteal:'吸',quake:'震',handswap:'換',ragnarok:'終',dice:'賽',again:'再',gacha:'10連',phoenix:'不死',burst:'MP×2'};
+const SYM={mirror:'↺',swap:'⇄',steal:'奪',curse:'毒',shield:'盾',lock:'封',mpsteal:'吸',quake:'震',handswap:'換',ragnarok:'終',dice:'賽',again:'再',gacha:'10連',phoenix:'不死',burst:'MP×2',death:'死',decoy:'完'};
 const num=c=>SYM[c.e]||(c.v!=null?c.v:c.hp?'+'+c.hp:'MP+'+c.mg);
 const GODS=['オーディン','アマテラス','ラー','トール','アテナ','スサノオ'];
 const TC={w:'var(--w)',a:'var(--a)',i:'var(--i)',m:'var(--m)'},RC={C:'var(--rC)',UC:'var(--rUC)',R:'var(--rR)',SR:'var(--rSR)',SSR:'var(--gold)',UR:'var(--gold)'};
 const rarN=(p,r)=>p.h.filter(id=>C[id].r===r).length;
 const elTag=e=>e?`<span data-el="${e}">${e}</span>`:'';
-$('#dex').innerHTML=RL.map(r=>Object.values(C).filter(c=>c.r===r).map(c=>`<div><b style="color:${RC[r]}">${r}</b><span>${c.n} ${elTag(c.el)} ${c.v!=null&&c.e!=='mirror'?c.v+' ':''}${desc(c)}${c.mp?`（MP${c.mp}）`:''}</span></div>`).join('')).join('');
+$('#rates').innerHTML='<b style="color:var(--ink)">排出率</b>'+RL.map(r=>`<span><b style="color:${RC[r]}">${r}</b> ${RW[r]}%</span>`).join('');
+$('#dex').innerHTML=RL.map(r=>Object.values(C).filter(c=>c.r===r).map(c=>c.hide?`<div><b style="color:${RC[r]}">${r}</b><span>？？？　？？？</span></div>`:`<div><b style="color:${RC[r]}">${r}</b><span>${c.n} ${elTag(c.el)} ${c.v!=null&&c.e!=='mirror'?c.v+' ':''}${desc(c)}${c.mp?`（MP${c.mp}）`:''}</span></div>`).join('')).join('');
 
 let S=null,mode='',myKey='me',code='',sel=[],tgt=null,lastAct=0,prevHp={},hostGone=false,soloList=null,stKey='',seenH={g:'',h:[]};
 try{$('#nm').value=localStorage.getItem('tr-name')||''}catch(e){}
@@ -253,20 +268,20 @@ function newGame(list){
  S.ps.forEach(p=>give(p,7));S.t=Math.random()*S.ps.length|0;log('戦いが始まった！');startTurn();lastAct=Date.now()}
 function startTurn(){S.n++;const p=cur();S.dl=Date.now()+40000;
  if(!p.al){if(Math.random()<.05){Object.assign(p,{al:1,hp:10});log(`奇跡！ ${p.n}がHP10で復活した！`)}else return nextTurn()}
- p.mp=Math.min(99,p.mp+1);
+ p.mp=Math.min(99,p.mp+(p.el==='水'?2:1));if(p.el==='木')p.hp=Math.min(99,p.hp+1);
  if(p.po){p.hp-=p.po;log(`${p.n}は毒で${p.po}ダメージ`)}
  if(p.bn){p.hp-=2;p.bn--;log(`${p.n}はやけどで2ダメージ`)}
  kill(p);if(!p.al)return nextTurn();
- if(p.fz){p.fz=0;log(`${p.n}は凍っていて動けない！`);return nextTurn()}
  give(p,1)}
 function nextTurn(){const c0=cur();if(c0.lk>0)c0.lk--;
  const a=alive();if(a.length<=1){S.ph='over';S.pd=null;S.w=a[0]?a[0].n:'';log(a[0]?`${a[0].n}の勝利！`:'相打ちで引き分け');return}
  S.t=(S.t+1)%S.ps.length;startTurn()}
-function eff(at,a){if(a.e==='mirror')return 0;if(at.el==='闇'&&!['holy','divine'].includes(a.e))return 0;return a.v}
+function eff(at,a){if(a.e==='mirror'||at.tr)return 0;if(a.e==='decoy')return 99;if(at.el==='闇'&&!(a.e==='divine'||a.el==='光'||a.el==='闇'))return 0;return a.el&&a.el===at.el?a.v*2:a.v}
 function stepInfo(){const st=S.pd.q[0],d=P(st.k),src=P(st.r||S.pd.f),m=mult(S.pd.el,d.el);return {st,d,src,m,val:scaled(S.pd.v,m),rf:!!st.r}}
 function attack(p,cs,all,tg,label,vOver){
  const es=[...new Set(cs.map(id=>C[id].el).filter(Boolean))];
- S.pd={f:p.k,cs,v:vOver!=null?vOver:cs.reduce((s,id)=>s+(C[id].v||0),0),el:es.length===1?es[0]:'',dr:cs.some(id=>C[id].drain)?1:0,pc:cs.some(id=>C[id].pierce)?1:0,q:(all?alive().filter(x=>x!==p):[tg]).map(x=>({k:x.k}))};
+ const dth=cs.some(id=>C[id].e==='death');let v=vOver!=null?vOver:cs.reduce((s,id)=>s+(C[id].v||0),0);if(p.el==='炎'&&!dth)v++;
+ S.pd={id:Math.random().toString(36).slice(2,7),dth:dth?1:0,tr:cs.some(id=>C[id].e==='true')?1:0,f:p.k,cs,v,el:es.length===1?es[0]:'',dr:cs.some(id=>C[id].drain)?1:0,pc:cs.some(id=>C[id].pierce)?1:0,q:(all?alive().filter(x=>x!==p):[tg]).map(x=>({k:x.k}))};
  S.dl=Date.now()+30000;log(`${p.n}の${label}【${names(cs)}】攻撃${S.pd.v}${S.pd.el?'・'+S.pd.el:''}`+(all?' → 全員':` → ${tg.n}`))}
 function act(k,a){
  if(!S||S.ph!=='play'||!a)return;
@@ -285,6 +300,7 @@ function act(k,a){
  let tg=null;if(needT(c)){tg=P(a.tg);if(!tg||!tg.al||tg===p)return}
  const pay=cost(c,p);p.h.splice(i,1);p.mp-=pay;const K=kind(c),others=alive().filter(x=>x!==p);
  if(c.e==='burst')return attack(p,[id],0,tg,'',pay*2);
+ if(c.e==='death')return attack(p,[id],0,tg,'',1+Math.random()*6|0);
  if(K==='atk')return attack(p,[id],c.all,tg,'');
  const L=s=>{log(s);nextTurn()};
  switch(c.e){
@@ -301,26 +317,27 @@ function act(k,a){
   case 'gacha':{p.h=[];give(p,10);if(!p.h.some(x=>C[x].r==='SSR'))p.h[Math.random()*10|0]=SSRIDS[Math.random()*SSRIDS.length|0];
    return L(`${p.n}の【10連ガチャ】！ SSR×${rarN(p,'SSR')}${rarN(p,'UR')?`・UR×${rarN(p,'UR')}`:''}を引いた`)}
   case 'shield':p.sh=1;return L(`${p.n}は【聖なる加護】に包まれた`)}
- if(c.cure)p.po=0;if(c.hp)p.hp=Math.min(99,p.hp+c.hp);if(c.mg)p.mp=Math.min(99,p.mp+c.mg);
+ if(c.cure)p.po=0;if(c.hp)p.hp=Math.min(99,p.hp+c.hp+(p.el==='光'&&c.hp>1?3:0));if(c.mg)p.mp=Math.min(99,p.mp+c.mg);
  L(`${p.n}は【${c.n}】を使った`)}
 function defend(ds){
  const {d,src,m,val,rf}=stepInfo(),at=S.pd;
- let idx=[...new Set(ds)].filter(i=>Number.isInteger(i)&&C[d.h[i]]&&C[d.h[i]].t==='a'&&!(rf&&C[d.h[i]].e==='mirror'));
+ let idx=at.tr?[]:[...new Set(ds)].filter(i=>Number.isInteger(i)&&C[d.h[i]]&&C[d.h[i]].t==='a'&&!(rf&&C[d.h[i]].e==='mirror'));
  if(d.lk>0)idx=idx.slice(0,1);
  let mpLeft=d.mp;idx=idx.filter(i=>{const c=C[d.h[i]];if((c.mp||0)>mpLeft)return false;mpLeft-=c.mp||0;return true});
  const mi=idx.find(i=>C[d.h[i]].e==='mirror');S.pd.q.shift();
  const ml=m>1?'（有利×1.5）':m<1?'（不利×0.5）':'';
  if(mi!=null){d.h.splice(mi,1);S.pd.q.unshift({k:src.k,r:d.k});log(`${d.n}の【反射の鏡】！ 攻撃${at.v}が${src.n}にはね返った`)}
- else if(d.sh){d.sh=0;log(`${d.n}は【聖なる加護】で攻撃を無効にした`)}
+ else if(d.sh&&!at.tr){d.sh=0;log(`${d.n}は【聖なる加護】で攻撃を無効にした`)}
  else{const uids=idx.map(i=>d.h[i]),used=uids.map(x=>C[x]);idx.sort((x,y)=>y-x).forEach(i=>d.h.splice(i,1));d.mp-=used.reduce((s,c)=>s+(c.mp||0),0);
   let df=used.reduce((s,a)=>s+eff(at,a),0);if(at.pc)df=Math.floor(df/2);
-  const dmg=Math.max(0,val-df);d.hp-=dmg;let ex='';
+  let dmg=Math.max(0,val-df);if(dmg&&d.el==='闇')dmg--;d.hp-=dmg;let ex='';
+  if(dmg&&at.dth){d.hp=0;ex+='・死神の一撃で即死！'}
   const th=used.filter(a=>a.e==='thorn').length*2;if(th){src.hp-=th;ex+=`・トゲで${src.n}に${th}ダメ`}
   if(dmg&&at.el&&!used.some(a=>a.e==='divine')){
-   if(at.el==='炎'){d.bn=2;ex+='・やけど'}else if(at.el==='水'){d.fz=1;ex+='・凍結'}else if(at.el==='木'){d.po++;ex+=`・毒${d.po}`}
-   else if(at.el==='光'){const ar=d.h.map((x,j)=>j).filter(j=>C[d.h[j]].t==='a');if(ar.length){const b=d.h.splice(ar[Math.random()*ar.length|0],1)[0];ex+=`・【${C[b].n}】が砕けた`}}}
+   if(at.el==='炎'){d.bn=2;ex+='・やけど'}else if(at.el==='水'){const x=Math.min(3,d.mp);d.mp-=x;ex+=`・MP-${x}`}else if(at.el==='木'){d.po++;ex+=`・毒${d.po}`}
+   else if(at.el==='光'){src.hp=Math.min(99,src.hp+3);ex+=`・${src.n}のHP+3`}}
   if(dmg&&at.dr&&!rf){src.hp=Math.min(99,src.hp+dmg);ex+=`・${src.n}が${dmg}回復`}
-  log(`${d.n}に${dmg}ダメージ${ml}`+(uids.length?`（【${names(uids)}】で防御${df}）`:'')+ex)}
+  log(`${d.n}に${dmg}ダメージ${ml}`+(uids.length?`（【${names(uids)}】で防御${Math.min(df,99)}）`:'')+ex)}
  kill(d);kill(src);const f=P(at.f);kill(f);
  while(S.pd.q.length&&!P(S.pd.q[0].k).al)S.pd.q.shift();
  if(!S.pd.q.length||!f.al){S.pd=null;nextTurn()}else S.dl=Date.now()+30000}
@@ -341,7 +358,7 @@ function botTurn(p){
  if((x=fk('gacha'))&&!rarN(p,'UR')&&rarN(p,'SSR')<=1)return act(p.k,{a:'play',i:x.i});
  if((x=fk('ragnarok'))&&foes.reduce((s,f)=>s+f.hp,0)>=40)return act(p.k,{a:'play',i:x.i});
  const opts=[];
- H.filter(y=>kind(y.c)==='atk'&&can(y)).forEach(y=>{const v=y.c.e==='burst'?p.mp*2:y.c.v;
+ H.filter(y=>kind(y.c)==='atk'&&can(y)).forEach(y=>{if(y.c.e==='death'){const f=foes.slice().sort((a,b)=>a.h.filter(z=>C[z].t==='a').length-b.h.filter(z=>C[z].t==='a').length)[0];return opts.push({s:12,a:{a:'play',i:y.i,tg:f.k}})}const v=(y.c.e==='burst'?p.mp*2:y.c.v)+(p.el==='炎'?1:0);
   if(y.c.all)opts.push({s:foes.reduce((t,f)=>t+Math.min(scaled(v,mult(y.c.el,f.el)),f.hp),0)*.8,a:{a:'play',i:y.i}});
   else{const b=best(v,y.c.el);opts.push({s:b.s,a:{a:'play',i:y.i,tg:b.f.k}})}});
  const cb=p.lk>0?null:bestCombo(H);if(cb){const b=best(cb.v,cb.el);opts.push({s:b.s+1,a:{a:'combo',is:cb.is,tg:b.f.k}})}
@@ -356,10 +373,10 @@ function botTurn(p){
  const junk=H.filter(y=>y.c.r==='C'&&(y.c.v||0)<=2&&y.c.t!=='i');if(p.h.length>=9&&junk.length)return act(p.k,{a:'disc',is:junk.map(y=>y.i)});
  act(p.k,{a:'pray'})}
 function botDef(p){
- const {val,rf}=stepInfo(),at=S.pd;if(p.sh)return act(p.k,{a:'def',ds:[]});
+ const {val,rf}=stepInfo(),at=S.pd;if(at.tr||(p.sh&&!at.tr))return act(p.k,{a:'def',ds:[]});
  const A=p.h.map((id,i)=>({a:C[id],i})).filter(x=>x.a.t==='a');
- const m=A.find(x=>x.a.e==='mirror');if(m&&!rf&&val>=8)return act(p.k,{a:'def',ds:[m.i]});
- const ds=[];let s=0,mp=p.mp;for(const x of A.filter(x=>eff(at,x.a)>0).sort((x,y)=>eff(at,y.a)-eff(at,x.a))){if(s>=val||(p.lk>0&&ds.length))break;if((x.a.mp||0)>mp)continue;mp-=x.a.mp||0;ds.push(x.i);s+=eff(at,x.a)}
+ const m=A.find(x=>x.a.e==='mirror');if(m&&!rf&&(val>=8||at.dth))return act(p.k,{a:'def',ds:[m.i]});
+ const ds=[];let s=0,mp=p.mp;for(const x of A.filter(x=>eff(at,x.a)>0).sort((x,y)=>eff(at,y.a)-eff(at,x.a))){if(s>=val+(at.dth?0:0)||(p.lk>0&&ds.length))break;if((x.a.mp||0)>mp)continue;mp-=x.a.mp||0;ds.push(x.i);s+=eff(at,x.a)}
  act(p.k,{a:'def',ds})}
 
 /* ---- 通信（PeerJS：ホストの端末が審判になる） ---- */
@@ -424,6 +441,11 @@ function nextFx(){const id=fxQ.shift();const fx=$('#fx');if(id==null){fxOn=false
  try{navigator.vibrate&&navigator.vibrate(ur?[200,60,200,60,600]:[80,40,80,40,300])}catch(e){}
  fanfare(ur);sparks(ur);clearTimeout(fxTimer);fxTimer=setTimeout(nextFx,ur?5600:4200)}
 $('#fx').onclick=()=>{clearTimeout(fxTimer);nextFx()};
+let rouSeen='',rouT=0;
+function roulette(v,who){const el=$('#rou'),rn=$('#rn');el.hidden=false;rn.classList.remove('stop');$('#rt').textContent=`${who}を狙っている…`;clearTimeout(rouT);
+ const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;let n=0,delay=50;
+ const tick=()=>{n++;rn.textContent=1+Math.random()*6|0;delay*=1.12;if(!quiet&&delay<420)rouT=setTimeout(tick,delay);else{rn.textContent=v;rn.classList.add('stop');$('#rt').textContent=`${v}ダメージ！ 防ぎきれなければ即死`;rouT=setTimeout(()=>el.hidden=true,1800)}};tick()}
+$('#rou').onclick=()=>{$('#rou').hidden=true};
 
 /* ---- 手札の並び替え（マウスはドラッグ、スマホは長押ししてドラッグ） ---- */
 let dr=null,noClick=false;
@@ -463,10 +485,11 @@ function renderGame(){
  const me=P(myKey),cx=ctx(),cs=me?sel.map(i=>C[me.h[i]]).filter(Boolean):[];
  const k=[S.g,S.t,S.pd?JSON.stringify(S.pd.q):'',me?me.h.length:''].join('|');if(k!==stKey){if(stKey)sel=[],tgt=null;stKey=k}
  checkRare(me);
+ if(S.pd&&S.pd.dth&&S.pd.id!==rouSeen){rouSeen=S.pd.id;const d=P(S.pd.q[0].k);roulette(S.pd.v,d?d.n:'')}
  const one=cx==='turn'&&cs.length===1&&!['arm','pas'].includes(kind(cs[0]))?cs[0]:null,combo=cx==='turn'&&comboOK(cs),picking=(one&&needT(one))||combo;
  if(tgt&&!picking)tgt=null;
  $('#pls').innerHTML=S.ps.map((p,i)=>{const hit=prevHp[p.k]!=null&&p.hp<prevHp[p.k];const can=picking&&p.al&&p.k!==myKey,ns=rarN(p,'SSR'),nu=rarN(p,'UR');
-  const st=[p.po?`毒${p.po}`:'',p.bn?'やけど':'',p.fz?'凍結':'',p.sh?'加護':'',p.lk?`封印${p.lk}`:''].filter(Boolean).map(s=>`<span class="st">${s}</span>`).join('');
+  const st=[p.po?`毒${p.po}`:'',p.bn?'やけど':'',p.sh?'加護':'',p.lk?`封印${p.lk}`:''].filter(Boolean).map(s=>`<span class="st">${s}</span>`).join('');
   return `<button class="pl ${S.ph==='play'&&i===S.t?'turn':''} ${p.al?'':'dead'} ${can?'pick':''} ${tgt===p.k?'tg':''} ${hit?'hit':''}" data-k="${esc(p.k)}" ${can?'':'tabindex="-1"'}>
   <div class="pn"><span>${esc(p.n)}</span><span class="tag">${elTag(p.el)} ${p.k===myKey?'あなた':p.b?'CPU':''}</span></div>
   <div class="bar ${p.hp<=12?'low':''}"><i style="width:${Math.min(100,p.hp/40*100)}%"></i></div>
@@ -482,8 +505,8 @@ function renderGame(){
  $('#logsum').textContent=`これまでのログ（${S.lg.length}件）`;
  const ol=$('#logl'),atEnd=ol.scrollTop+ol.clientHeight>=ol.scrollHeight-8;
  ol.innerHTML=S.lg.map((l,i)=>`<li><span>${!i||S.lg[i-1][0]!==l[0]?(l[0]?l[0]+'手目':'開始'):''}</span><div>${esc(l[1])}</div></li>`).join('');if(atEnd)ol.scrollTop=ol.scrollHeight;
- const rfStep=cx==='def'&&stepInfo().rf;
- $('#hand').innerHTML=me?me.h.map((id,i)=>{const c=C[id];const ok=cx==='turn'||(cx==='def'&&c.t==='a'&&(c.mp||0)<=me.mp&&!(rfStep&&c.e==='mirror'));return cardHTML(c,i,ok,sel.includes(i))}).join(''):'<p class="note">観戦中です。</p>';
+ const rfStep=cx==='def'&&stepInfo().rf,trStep=cx==='def'&&S.pd.tr;
+ $('#hand').innerHTML=me?me.h.map((id,i)=>{const c=C[id];const ok=cx==='turn'||(cx==='def'&&c.t==='a'&&(c.mp||0)<=me.mp&&!(rfStep&&c.e==='mirror')&&!trStep);return cardHTML(c,i,ok,sel.includes(i))}).join(''):'<p class="note">観戦中です。</p>';
  let hint='',b='';
  if(S.ph==='over'){hint='ゲーム終了';b=(mode!=='guest'?`<button class="btn go" data-do="again">もう一度</button>`:'<span class="note">ホストの次のゲームを待っています</span>')+'<button class="btn" data-do="leave">やめる</button>'}
  else if(cx==='turn'){
@@ -501,7 +524,7 @@ function renderGame(){
   b=(combo?`<button class="btn cb" data-do="combo" ${tgt&&!me.lk?'':'disabled'}>コンボ攻撃</button>`:`<button class="btn go" data-do="play" ${ready?'':'disabled'}>${one&&kind(one)==='atk'?(one.all?'全員に攻撃':'攻撃'):'使う'}</button>`)
    +`<button class="btn" data-do="disc" ${cs.length?'':'disabled'}>${cs.length?cs.length+'枚':''}捨てる</button><button class="btn" data-do="pray">祈る</button>`}
  else if(cx==='def'){const {m,val,rf}=stepInfo(),at=S.pd,A=sel.map(i=>C[me.h[i]]).filter(Boolean);const mir=A.some(a=>a.e==='mirror');let df=A.reduce((s,a)=>s+eff(at,a),0);if(at.pc)df=Math.floor(df/2);
-  hint=`${rf?'反射された':''}攻撃${val}${at.el?'・'+at.el:''}${m!==1?`（${ml(m)}）`:''}がくる！ `+(me.sh&&!mir?'聖なる加護で無効にできます（防具は減りません）':mir?'反射の鏡ではね返す':A.length?`防御${df} → ${Math.max(0,val-df)}ダメージ`:me.lk?'封印中：防具は1枚まで':'防具を選んで防ごう');
+  df=Math.min(df,99);hint=`${rf?'反射された':''}攻撃${val}${at.el?'・'+at.el:''}${m!==1?`（${ml(m)}）`:''}がくる！ `+(at.tr?'原初の剣は防御も反射も加護も効かない！':at.dth&&!A.length&&!me.sh?'1ダメでも通ったら即死！ 防具で防ごう':me.sh&&!mir?'聖なる加護で無効にできます（防具は減りません）':mir?'反射の鏡ではね返す':A.length?`防御${df} → ${Math.max(0,val-df)}ダメージ`:me.lk?'封印中：防具は1枚まで':'防具を選んで防ごう');
   b=`<button class="btn go" data-do="def" ${sel.length?'':'disabled'}>防御する</button><button class="btn" data-do="take">${me.sh?'加護で受ける':'そのまま受ける'}</button>`}
  else{hint=me&&!me.al?'あなたは天に召されました。自分の番ごとに5%で復活します…':S.pd?'相手の防御を待っています…':`${cur().n}の行動を待っています…`}
  if(mode==='guest'&&hostGone){hint='ホストとの接続が切れました';b='<button class="btn" data-do="leaveYes">部屋を出る</button>'}
