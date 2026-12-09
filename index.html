@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天界ランブル</title>
+<meta name="claude:search" content="みんなで遊べるオンラインのカードバトルゲーム。部屋コードで友だちと集まり、武器・防具・道具・奇跡のカードで神々どうしが殴り合い、最後まで生き残った人が勝ち。CPU相手のひとり対戦もできる。空色の天界をイメージした画面の、ゴッドフィールド風パーティーゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: にぎやかなパーティーゲーム、でも操作は迷わない
+   IDEA: 雲の上の闘技場。カードは手札として卓に並ぶ
+   PICTURE: プレイヤー列と手札そのものが主役。開始画面は雲と剣と盾
+   COLOUR and TYPE: 空色が主、白いカード、朱色のアクセント。Dela Gothic One + Zen Kaku Gothic New
+   LAYOUT: 上にプレイヤー、中央に今の攻撃、下に手札と操作。600px未満は縦積み */
+:root{color-scheme:light dark;--sky:light-dark(#2b78e4,#123266);--bg:light-dark(#e8f1ff,#081428);--card:light-dark(#fff,#12274a);--ink:light-dark(#0b1a33,#eaf2ff);--mute:light-dark(#4a5d7c,#a3b7d9);--line:light-dark(#c6d7f2,#28446f);--acc:#ff4d2e;--gold:#f6c343;--w:#e0452b;--a:#2f6fdc;--i:#1c9a5c;--m:#9147d6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Dela Gothic One",system-ui,sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,input,select{font:inherit;font-size:16px}
+.btn{min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.card:focus-visible,.pl:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px max(4vw,12px)}
+.note{color:var(--mute);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#start{background:var(--sky);color:#fff}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding:28px max(4vw,12px) 36px;max-width:1100px;margin:0 auto}
+.hero h1{font-size:clamp(40px,7vw,64px)}
+.hero p{margin:10px 0 18px;font-size:17px}
+.form{display:grid;gap:12px;background:var(--card);color:var(--ink);border-radius:16px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row input,.row select{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink)}
+.row input{flex:1 1 140px}
+.art svg{width:100%;height:auto;display:block}
+.rules{background:var(--card);border-radius:16px;margin-top:16px;padding:6px 16px}
+.rules summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.rules ul{padding-inline-start:1.2em;margin:0 0 12px}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.art{order:-1;max-width:320px;margin:0 auto}}
+</style>
+<section id="start">
+<div class="hero">
+ <div>
+  <h1>天界ランブル</h1>
+  <p>神さまになって、武器・防具・奇跡のカードで殴り合え。最後に立っていた者が勝ち。</p>
+  <div class="form">
+   <div class="row"><label for="nm" class="note" style="flex:0 0 auto">名前</label><input id="nm" maxlength="10" placeholder="ゼウス"></div>
+   <div class="row"><button class="btn go" id="solo">CPUと対戦</button><select id="cpuN" aria-label="CPUの人数"><option value="1">CPU 1人</option><option value="2" selected>CPU 2人</option><option value="3">CPU 3人</option><option value="4">CPU 4人</option></select></div>
+   <div class="row"><button class="btn" id="mk" disabled>部屋を作る</button><input id="cd" maxlength="4" placeholder="部屋コード" autocapitalize="characters"><button class="btn" id="jn" disabled>入る</button></div>
+   <div class="note" id="net">オンライン接続を確認しています…</div>
+  </div>
+ </div>
+ <div class="art" aria-hidden="true">
+  <svg viewBox="0 0 320 260">
+   <g fill="#fff" opacity=".25"><path d="M160 20 L172 120 L148 120Z"/><path d="M60 60 L170 125 L155 140Z"/><path d="M260 60 L165 140 L150 125Z"/></g>
+   <circle cx="160" cy="125" r="46" fill="var(--gold)"/><circle cx="160" cy="125" r="34" fill="#ffd96b"/>
+   <g transform="rotate(-35 160 130)"><rect x="153" y="40" width="14" height="120" rx="3" fill="#e9eef7"/><rect x="155" y="40" width="5" height="120" fill="#fff"/><rect x="130" y="156" width="60" height="12" rx="6" fill="var(--acc)"/><rect x="154" y="168" width="12" height="34" rx="4" fill="#7a3b1c"/></g>
+   <path d="M196 112 h56 v40 c0 30 -28 44 -28 44 c0 0 -28 -14 -28 -44z" fill="var(--a)" stroke="#fff" stroke-width="5"/><path d="M224 124 v56 M204 146 h40" stroke="var(--gold)" stroke-width="7"/>
+   <g fill="#fff"><ellipse cx="70" cy="215" rx="70" ry="26"/><ellipse cx="130" cy="225" rx="60" ry="24"/><ellipse cx="250" cy="218" rx="72" ry="28"/><ellipse cx="190" cy="232" rx="60" ry="20"/></g>
+   <g fill="#dbe9ff"><ellipse cx="80" cy="232" rx="60" ry="12"/><ellipse cx="240" cy="238" rx="66" ry="12"/></g>
+  </svg>
+ </div>
+</div>
+</section>
+<div class="wrap" id="rulesWrap">
+ <details class="rules"><summary>遊び方</summary><ul>
+  <li>HP40・MP10で始まり、手札は7枚。自分の番の最初に1枚引きます。</li>
+  <li>自分の番にできるのは1つだけ：<b>攻撃</b>（武器・攻撃の奇跡）、<b>道具や回復を使う</b>、<b>祈る</b>（2枚引く）。</li>
+  <li>攻撃されたら<b>防具を何枚でも重ねて</b>防げます。防御を引いた分だけダメージを受けます。</li>
+  <li>炎の攻撃にはふつうの防具が半分しか効かず、氷の盾なら全部効きます。闇の攻撃は聖なる盾でしか防げません。</li>
+  <li>反射の鏡は攻撃を丸ごと相手に返します。カオスはHPの入れかえで、防げません。</li>
+  <li>オンラインは部屋を作ってコードを伝えるだけ。持ち時間（攻撃40秒・防御30秒）を過ぎると自動で祈る／受けます。</li>
+ </ul></details>
+</div>
+
+<style>
+#lobby .code{font-size:clamp(44px,10vw,72px);letter-spacing:.12em;color:var(--acc)}
+.plist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.plist li{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tag{font-size:13px;color:var(--mute);white-space:nowrap}
+.x{min-height:36px;min-width:36px;border:0;background:none;color:var(--mute);cursor:pointer}
+</style>
+<section id="lobby" class="wrap" hidden>
+ <p class="note">部屋コード</p><div class="big code" id="lcode"></div>
+ <p class="note">友だちにこのページのリンクとコードを送って、入ってもらいましょう（2〜6人）。</p>
+ <ul class="plist" id="lplist"></ul>
+ <div class="row" id="lctl"></div>
+</section>
+
+<style>
+#game{padding-top:12px}
+.pls{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.pl{text-align:start;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--ink);cursor:default}
+.pl.turn{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 35%,transparent)}
+.pl.pick{cursor:pointer;border-style:dashed;border-color:var(--acc)}.pl.tg{background:color-mix(in srgb,var(--acc) 18%,var(--card));border-style:solid;border-color:var(--acc)}
+.pl.dead{opacity:.4}.pl.hit{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.pn{font-weight:700;display:flex;justify-content:space-between;gap:6px}.pn span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:8px;border-radius:4px;background:var(--line);margin:6px 0 4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--i);transition:width .3s}
+.bar.low i{background:var(--acc)}
+.ps{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}.ps b{color:var(--ink)}.po{color:var(--m);font-weight:700}
+.stage{margin:12px 0;background:var(--sky);color:#fff;border-radius:16px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}
+.stage h2{font-size:clamp(22px,4vw,32px)}.stage .tm{font-size:14px;opacity:.85}
+.lg{list-style:none;margin:0;padding:0;font-size:14px;display:grid;gap:2px}.lg li:last-child{font-weight:700}
+.hand{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.card{position:relative;text-align:start;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:8px 10px 10px;min-height:112px;cursor:pointer;border-top:8px solid var(--tc)}
+.card .cn{font-weight:700;font-size:15px}.card .cv{font-family:"Dela Gothic One";font-size:30px;color:var(--tc);line-height:1.1}.card .cd{font-size:13px;color:var(--mute)}
+.card .mp{position:absolute;top:6px;right:8px;font-size:12px;color:var(--m);font-weight:700}
+.card.sel{border-color:var(--acc);transform:translateY(-4px);box-shadow:0 6px 0 var(--acc)}.card:disabled{opacity:.38;cursor:default}
+.stage .card{cursor:default;max-width:200px;justify-self:end}
+.bar2{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin-top:8px;border-top:2px solid var(--line)}
+.hint{font-weight:700;margin-bottom:8px}
+@media(max-width:600px){.stage{grid-template-columns:1fr}.stage .card{justify-self:start}.pls{grid-template-columns:repeat(2,minmax(0,1fr))}.hand{grid-template-columns:repeat(3,minmax(0,1fr))}.card{min-height:100px;padding:6px 8px}.card .cv{font-size:24px}.card .cn{font-size:13px}}
+</style>
+<section id="game" class="wrap" hidden>
+ <div class="pls" id="pls"></div>
+ <div class="stage"><div><h2 id="sh"></h2><div class="tm" id="tm"></div><div id="sc"></div></div><ul class="lg" id="lg"></ul></div>
+ <div class="hand" id="hand"></div>
+ <div class="bar2"><div class="hint" id="hint"></div><div class="row" id="ctl"></div></div>
+</section>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const C={1:{n:'木の棒',t:'w',v:2,w:9},2:{n:'ナイフ',t:'w',v:3,w:10},3:{n:'鉄の剣',t:'w',v:5,w:8},4:{n:'大斧',t:'w',v:8,w:5},5:{n:'炎の剣',t:'w',v:6,e:'fire',w:5},6:{n:'毒の短剣',t:'w',v:3,e:'poison',w:5},7:{n:'闇の鎌',t:'w',v:7,e:'dark',w:4},8:{n:'聖剣',t:'w',v:11,w:2},9:{n:'雷の槍',t:'w',v:4,all:1,w:4},
+10:{n:'木の盾',t:'a',v:2,w:10},11:{n:'鉄の盾',t:'a',v:4,w:8},12:{n:'重鎧',t:'a',v:6,w:4},13:{n:'聖なる盾',t:'a',v:5,e:'holy',w:4},14:{n:'氷の盾',t:'a',v:4,e:'ice',w:4},15:{n:'反射の鏡',t:'a',v:0,e:'mirror',w:3},
+16:{n:'薬草',t:'i',v:8,w:8},17:{n:'エリクサー',t:'i',v:20,w:2},18:{n:'魔力の水',t:'i',v:5,e:'mp',w:5},19:{n:'解毒薬',t:'i',v:3,e:'cure',w:4},
+20:{n:'ファイア',t:'m',v:7,e:'fire',mp:3,w:4},21:{n:'サンダー',t:'m',v:5,all:1,mp:5,w:3},22:{n:'ヒール',t:'m',v:12,heal:1,mp:3,w:4},23:{n:'ドレイン',t:'m',v:5,e:'dark',drain:1,mp:4,w:3},24:{n:'カオス',t:'m',e:'swap',mp:6,w:2},25:{n:'強奪',t:'m',e:'steal',mp:2,w:3}};
+const POOL=[];for(const id in C)for(let i=0;i<C[id].w;i++)POOL.push(+id);
+const draw=()=>POOL[Math.random()*POOL.length|0];
+const isAtk=c=>c.t==='w'||(c.t==='m'&&c.v&&!c.heal);
+const needT=c=>(isAtk(c)&&!c.all)||c.e==='swap'||c.e==='steal';
+const isSup=c=>c.t==='i'||!!c.heal;
+const EL={fire:'炎',dark:'闇',poison:'毒'};
+function desc(c){
+ if(isAtk(c))return '攻撃'+(c.all?'・全員':'')+(EL[c.e]?'・'+EL[c.e]:'')+(c.drain?'・吸収':'');
+ if(c.t==='a')return c.e==='mirror'?'攻撃をはね返す':'防御'+(c.e==='holy'?'・闇も防ぐ':c.e==='ice'?'・炎に強い':'');
+ return {mp:'MP回復',cure:'毒を治す＋HP',swap:'相手とHPを入れかえ',steal:'相手の手札を1枚奪う'}[c.e]||'HP回復';}
+const num=c=>c.e==='mirror'?'↺':c.e==='swap'?'⇄':c.e==='steal'?'奪':(isSup(c)?'+':'')+c.v;
+const GODS=['オーディン','アマテラス','ラー','トール','アテナ','スサノオ'];
+const TC={w:'var(--w)',a:'var(--a)',i:'var(--i)',m:'var(--m)'};
+
+let S=null,mode='',myKey='me',code='',sel=[],tgt=null,lastAct=0,prevHp={},hostGone=false,soloList=null,stKey='';
+try{$('#nm').value=localStorage.getItem('tr-name')||''}catch(e){}
+const myName=()=>{const v=$('#nm').value.trim().slice(0,10)||'ゼウス';try{localStorage.setItem('tr-name',v)}catch(e){}return v};
+
+/* ---- ゲームの中身（ホスト／ひとり対戦で動く） ---- */
+const P=k=>S.ps.find(p=>p.k===k), cur=()=>S.ps[S.t], alive=()=>S.ps.filter(p=>p.al);
+function log(m){S.lg.push(m);while(S.lg.length>6)S.lg.shift()}
+function give(p,n){for(let i=0;i<n&&p.h.length<10;i++)p.h.push(draw())}
+function kill(p){if(p.al&&p.hp<=0){p.hp=0;p.al=0;log(`${p.n}は天に召された…`)}}
+function newGame(list){
+ S={ph:'play',code,g:Math.random().toString(36).slice(2,8),ps:list.map(x=>({k:x.k,n:x.n,b:x.b?1:0,hp:40,mp:10,h:[],al:1,po:0})),t:0,pd:null,lg:[],w:'',dl:0};
+ S.ps.forEach(p=>give(p,7));S.t=Math.random()*S.ps.length|0;log('戦いが始まった！');startTurn();lastAct=Date.now();}
+function startTurn(){const p=cur();if(p.po){p.hp-=2;log(`${p.n}は毒で2ダメージ`);kill(p);if(!p.al)return nextTurn()}give(p,1);S.dl=Date.now()+40000}
+function nextTurn(){const a=alive();if(a.length<=1){S.ph='over';S.pd=null;S.w=a[0]?a[0].n:'';log(a[0]?`${a[0].n}の勝利！`:'相打ちで引き分け');return}
+ let i=S.t;do{i=(i+1)%S.ps.length}while(!S.ps[i].al);S.t=i;startTurn()}
+function eff(c,a){if(a.e==='mirror')return 0;if(c.e==='dark')return a.e==='holy'?a.v:0;if(c.e==='fire')return a.e==='ice'?a.v:Math.floor(a.v/2);return a.v}
+function act(k,a){
+ if(!S||S.ph!=='play'||!a)return;lastAct=Date.now();
+ if(S.pd){if(a.a==='def'&&S.pd.q[0]===k)defend(k,Array.isArray(a.ds)?a.ds:[]);return}
+ const p=cur();if(p.k!==k)return;
+ if(a.a==='pray'){give(p,2);log(`${p.n}は祈った（2枚引いた）`);return nextTurn()}
+ if(a.a!=='play')return;
+ const i=a.i,id=p.h[i],c=C[id];if(!c||c.t==='a'||(c.mp||0)>p.mp)return;
+ let tg=null;if(needT(c)){tg=P(a.tg);if(!tg||!tg.al||tg===p)return}
+ p.h.splice(i,1);p.mp-=c.mp||0;
+ if(isSup(c)){if(c.e==='mp')p.mp=Math.min(99,p.mp+c.v);else{if(c.e==='cure')p.po=0;p.hp=Math.min(99,p.hp+c.v)}log(`${p.n}は【${c.n}】を使った`);return nextTurn()}
+ if(c.e==='swap'){const x=p.hp;p.hp=tg.hp;tg.hp=x;log(`${p.n}の【カオス】！ ${tg.n}とHPが入れかわった`);return nextTurn()}
+ if(c.e==='steal'){if(tg.h.length){const s=tg.h.splice(Math.random()*tg.h.length|0,1)[0];if(p.h.length<10)p.h.push(s);log(`${p.n}は${tg.n}から【${C[s].n}】を奪った`)}else log(`${tg.n}の手札は空だった`);return nextTurn()}
+ const q=c.all?alive().filter(x=>x!==p).map(x=>x.k):[tg.k];
+ S.pd={f:p.k,c:id,q};S.dl=Date.now()+30000;log(`${p.n}の【${c.n}】！`+(c.all?' 全員を攻撃':` → ${tg.n}`));}
+function defend(k,ds){
+ const d=P(k),f=P(S.pd.f),c=C[S.pd.c];
+ const idx=[...new Set(ds)].filter(i=>Number.isInteger(i)&&C[d.h[i]]&&C[d.h[i]].t==='a').sort((x,y)=>y-x);
+ const used=idx.map(i=>C[d.h[i]]);idx.forEach(i=>d.h.splice(i,1));
+ if(used.some(a=>a.e==='mirror')){f.hp-=c.v;log(`${d.n}の【反射の鏡】！ ${f.n}に${c.v}ダメージ`)}
+ else{const df=used.reduce((s,a)=>s+eff(c,a),0),dmg=Math.max(0,c.v-df);d.hp-=dmg;
+  if(dmg&&c.e==='poison')d.po=1;if(dmg&&c.drain)f.hp=Math.min(99,f.hp+dmg);
+  log(`${d.n}に${dmg}ダメージ`+(df?`（防御${df}）`:'')+(dmg&&c.e==='poison'?'・毒をうけた':''))}
+ kill(d);kill(f);S.pd.q.shift();while(S.pd.q.length&&!P(S.pd.q[0]).al)S.pd.q.shift();
+ if(!S.pd.q.length||!f.al){S.pd=null;nextTurn()}else S.dl=Date.now()+30000}
+function botTurn(p){
+ const H=p.h.map((id,i)=>({c:C[id],i})),can=x=>(x.c.mp||0)<=p.mp,foes=alive().filter(x=>x!==p);
+ const rich=foes.slice().sort((a,b)=>b.hp-a.hp)[0],weak=foes.slice().sort((a,b)=>a.hp-b.hp)[0];
+ let x;
+ if(p.po&&(x=H.find(x=>x.c.e==='cure')))return act(p.k,{a:'play',i:x.i});
+ if(p.hp<=18&&(x=H.filter(x=>isSup(x.c)&&x.c.e!=='mp'&&can(x)).sort((a,b)=>b.c.v-a.c.v)[0]))return act(p.k,{a:'play',i:x.i});
+ if((x=H.find(x=>x.c.e==='swap'&&can(x)))&&rich.hp-p.hp>=15)return act(p.k,{a:'play',i:x.i,tg:rich.k});
+ if(x=H.filter(x=>isAtk(x.c)&&can(x)).sort((a,b)=>b.c.v-a.c.v)[0])return act(p.k,{a:'play',i:x.i,tg:weak.k});
+ if(x=H.find(x=>x.c.e==='steal'&&can(x)))return act(p.k,{a:'play',i:x.i,tg:rich.k});
+ if(p.mp<6&&(x=H.find(x=>x.c.e==='mp')))return act(p.k,{a:'play',i:x.i});
+ act(p.k,{a:'pray'})}
+function botDef(p){
+ const c=C[S.pd.c],A=p.h.map((id,i)=>({a:C[id],i})).filter(x=>x.a.t==='a');
+ const m=A.find(x=>x.a.e==='mirror');if(m&&c.v>=7)return act(p.k,{a:'def',ds:[m.i]});
+ const ds=[];let s=0;for(const x of A.filter(x=>eff(c,x.a)>0).sort((x,y)=>eff(c,y.a)-eff(c,x.a))){if(s>=c.v)break;ds.push(x.i);s+=eff(c,x.a)}
+ act(p.k,{a:'def',ds})}
+
+/* ---- 通信（PeerJS：ホストの端末が審判になる） ---- */
+let peer=null,conn=null;const conns=new Map(),names=new Map();
+const clip=s=>typeof s==='string'?s.trim().slice(0,10)||'名無し':'名無し';
+function sync(){if(mode==='host'){for(const c of conns.values())if(c.open)try{c.send({t:'st',st:S})}catch(e){}}render()}
+function send(a){sel=[];tgt=null;
+ if(mode==='guest'){if(conn&&conn.open)conn.send({t:'act',a})}
+ else{act(myKey,a);sync()}render()}
+function lobbyFromPeers(){const hum=[{k:myKey,n:myName()}];for(const [k,n] of names)hum.push({k,n});
+ S={ph:'lobby',code,ps:hum.concat(S&&S.ps?S.ps.filter(p=>p.b):[]).slice(0,6)}}
+function onHostData(c,d){if(!d||typeof d!=='object')return;
+ if(d.t==='hello'){names.set(c.peer,clip(d.name));if(S.ph==='lobby')lobbyFromPeers();sync()}
+ else if(d.t==='act'&&S.ph==='play'&&d.a&&typeof d.a==='object'){act(c.peer,{a:d.a.a,i:d.a.i,tg:d.a.tg,ds:d.a.ds});sync()}}
+const PID=c=>'tenkai-rumble-'+c.toLowerCase();
+function joinRoom(c,asHost){
+ if(!window.Peer){$('#net').textContent='通信ライブラリを読み込めませんでした。ページを再読み込みしてください。';return}
+ code=c;mode=asHost?'host':'guest';hostGone=false;S=null;conns.clear();names.clear();render();
+ const PO=window.PEER_OPTS||{};peer=asHost?new Peer(PID(c),PO):new Peer(PO);
+ peer.on('error',e=>{
+  if(asHost&&e.type==='unavailable-id'){peer.destroy();return $('#mk').onclick()}
+  const m=e.type==='peer-unavailable'?'その部屋コードの部屋が見つかりません。':'接続に失敗しました。もう一度試してください。';
+  leave();$('#net').textContent=m});
+ peer.on('open',id=>{myKey=id;
+  if(asHost){S={ph:'lobby',code,ps:[{k:myKey,n:myName()}]};render();
+   peer.on('connection',c2=>{c2.on('open',()=>{conns.set(c2.peer,c2);sync()});
+    c2.on('data',d=>onHostData(c2,d));
+    c2.on('close',()=>{conns.delete(c2.peer);names.delete(c2.peer);if(S&&S.ph==='lobby'){lobbyFromPeers();sync()}})})}
+  else{conn=peer.connect(PID(c),{reliable:true});
+   conn.on('open',()=>conn.send({t:'hello',name:myName()}));
+   conn.on('data',d=>{if(d&&d.t==='st'&&d.st&&Array.isArray(d.st.ps)){S=d.st;hostGone=false;render()}});
+   conn.on('close',()=>{hostGone=true;render()})}})}
+function leave(){try{if(peer)peer.destroy()}catch(e){}peer=null;conn=null;conns.clear();names.clear();mode='';S=null;render()}
+$('#solo').onclick=()=>{mode='solo';myKey='me';code='';const n=+$('#cpuN').value;
+ soloList=[{k:'me',n:myName()}].concat(GODS.slice(0,n).map((g,i)=>({k:'cpu'+i,n:g,b:1})));newGame(soloList);render()};
+$('#mk').onclick=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=a[Math.random()*a.length|0];joinRoom(c,true)};
+$('#jn').onclick=()=>{const c=$('#cd').value.trim().toUpperCase();if(/^[A-Z0-9]{4}$/.test(c))joinRoom(c,false);else $('#net').textContent='4文字の部屋コードを入れてください。'};
+
+/* ---- 画面 ---- */
+function render(){
+ const scr=!mode?'start':(!S||S.ph==='lobby')?'lobby':'game';
+ $('#start').hidden=$('#rulesWrap').hidden=scr!=='start';$('#lobby').hidden=scr!=='lobby';$('#game').hidden=scr!=='game';
+ if(scr==='lobby')renderLobby();if(scr==='game')renderGame()}
+function renderLobby(){
+ $('#lcode').textContent=code;
+ $('#lplist').innerHTML=(S?S.ps:[]).map(p=>`<li><span>${esc(p.n)}</span><span class="tag">${p.b?`CPU <button class="x" data-rm="${esc(p.k)}" aria-label="外す">✕</button>`:p.k===myKey?'あなた':''}</span></li>`).join('')||'<li>ホストを探しています…</li>';
+ $('#lctl').innerHTML=mode==='host'&&S?`<button class="btn" data-do="bot" ${S.ps.length>=6?'disabled':''}>CPUを追加</button><button class="btn go" data-do="start" ${S.ps.length<2?'disabled':''}>はじめる</button><button class="btn" data-do="leave">部屋を出る</button>`
+  :`<span class="note">${hostGone?'ホストが部屋を出ました。':mode==='host'?'部屋を準備しています…':'ホストが開始するのを待っています…'}</span><button class="btn" data-do="leave">部屋を出る</button>`}
+function cardHTML(c,i,ok,on){return `<button class="card ${on?'sel':''}" style="--tc:${TC[c.t]}" ${i!=null?`data-i="${i}"`:''} ${ok?'':'disabled'}>${c.mp?`<span class="mp">MP${c.mp}</span>`:''}<div class="cn">${c.n}</div><div class="cv">${num(c)}</div><div class="cd">${desc(c)}</div></button>`}
+function ctx(){const me=P(myKey);if(!me||!me.al||S.ph!=='play')return 'wait';if(S.pd)return S.pd.q[0]===myKey?'def':'wait';return cur().k===myKey?'turn':'wait'}
+function renderGame(){
+ const me=P(myKey),cx=ctx(),sc=sel.length===1&&me?C[me.h[sel[0]]]:null,picking=cx==='turn'&&sc&&needT(sc);
+ const k=[S.g,S.t,S.pd?S.pd.q.join():'',me?me.h.join():''].join('|');if(k!==stKey){if(stKey)sel=[],tgt=null;stKey=k}
+ $('#pls').innerHTML=S.ps.map((p,i)=>{const hit=prevHp[p.k]!=null&&p.hp<prevHp[p.k];const can=picking&&p.al&&p.k!==myKey;
+  return `<button class="pl ${S.ph==='play'&&i===S.t?'turn':''} ${p.al?'':'dead'} ${can?'pick':''} ${tgt===p.k?'tg':''} ${hit?'hit':''}" data-k="${esc(p.k)}" ${can?'':'tabindex="-1"'}>
+  <div class="pn"><span>${esc(p.n)}</span><span class="tag">${p.k===myKey?'あなた':p.b?'CPU':''}</span></div>
+  <div class="bar ${p.hp<=12?'low':''}"><i style="width:${Math.min(100,p.hp/40*100)}%"></i></div>
+  <div class="ps"><span>HP <b>${p.hp}</b></span><span>MP <b>${p.mp}</b></span><span>手札 ${p.h.length}</span>${p.po?'<span class="po">毒</span>':''}</div></button>`}).join('');
+ S.ps.forEach(p=>prevHp[p.k]=p.hp);
+ const sh=$('#sh'),scEl=$('#sc');
+ if(S.ph==='over'){sh.textContent=S.w?`${S.w}の勝利！`:'引き分け';scEl.innerHTML=''}
+ else if(S.pd){const f=P(S.pd.f),d=P(S.pd.q[0]);sh.textContent=`${f?f.n:''}の攻撃！`;scEl.innerHTML=`<div style="margin:6px 0">${esc(d?d.n:'')}が防御中…</div>`+cardHTML(C[S.pd.c],null,true,false)}
+ else{sh.textContent=`${cur().n}のターン`;scEl.innerHTML=''}
+ $('#lg').innerHTML=S.lg.map(l=>`<li>${esc(l)}</li>`).join('');
+ $('#hand').innerHTML=me?me.h.map((id,i)=>{const c=C[id];const ok=cx==='turn'?c.t!=='a'&&(c.mp||0)<=me.mp:cx==='def'?c.t==='a':false;return cardHTML(c,i,ok,sel.includes(i))}).join(''):'<p class="note">観戦中です。</p>';
+ let hint='',b='';
+ if(S.ph==='over'){hint='ゲーム終了';b=(mode!=='guest'?`<button class="btn go" data-do="again">もう一度</button>`:'<span class="note">ホストの次のゲームを待っています</span>')+'<button class="btn" data-do="leave">やめる</button>'}
+ else if(cx==='turn'){
+  if(!sc)hint='カードを1枚選ぶか、祈ってください';
+  else if(picking)hint=tgt?`【${sc.n}】を${P(tgt).n}に使う`:'相手をタップして選んでください';
+  else hint=`【${sc.n}】を使う`;
+  const ready=sc&&(!needT(sc)||tgt);
+  b=`<button class="btn go" data-do="play" ${ready?'':'disabled'}>${sc&&isAtk(sc)?(sc.all?'全員に攻撃':'攻撃'):'使う'}</button><button class="btn" data-do="pray">祈る（2枚引く）</button>`}
+ else if(cx==='def'){const c=C[S.pd.c],A=sel.map(i=>C[me.h[i]]);const mir=A.some(a=>a.e==='mirror'),df=A.reduce((s,a)=>s+eff(c,a),0);
+  hint=`【${c.n}】攻撃${c.v}${EL[c.e]?'・'+EL[c.e]:''}がくる！ `+(mir?'反射の鏡ではね返す':A.length?`防御${df} → ${Math.max(0,c.v-df)}ダメージ`:'防具を選んで防ごう');
+  b=`<button class="btn go" data-do="def" ${sel.length?'':'disabled'}>防御する</button><button class="btn" data-do="take">そのまま受ける</button>`}
+ else{hint=me&&!me.al?'あなたは天に召されました。観戦中…':S.pd?'相手の防御を待っています…':`${cur().n}の行動を待っています…`}
+ if(mode==='guest'&&hostGone){hint='ホストとの接続が切れました';b='<button class="btn" data-do="leave">部屋を出る</button>'}
+ $('#hint').textContent=hint;$('#ctl').innerHTML=b+(S.ph==='play'?'<button class="btn" data-do="leave" style="margin-inline-start:auto">退出</button>':'');updTimer()}
+function updTimer(){const el=$('#tm');if(!el)return;if(!S||S.ph!=='play'||mode==='solo'){el.textContent='';return}el.textContent=`残り ${Math.max(0,Math.ceil((S.dl-Date.now())/1000))}秒`}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-i],[data-k],[data-do],[data-rm]');if(!t||t.disabled)return;
+ if(t.dataset.rm!=null&&mode==='host'){S.ps=S.ps.filter(p=>p.k!==t.dataset.rm);return sync()}
+ if(t.dataset.do){const d=t.dataset.do,me=S&&P(myKey);
+  if(d==='leave')return leave();
+  if(d==='bot'){const used=S.ps.map(p=>p.n);const g=GODS.find(n=>!used.includes(n))||'CPU';S.ps.push({k:'cpu'+Date.now()%100000,n:g,b:1});return sync()}
+  if(d==='start'){newGame(S.ps);return sync()}
+  if(d==='again'){if(mode==='solo'){newGame(soloList);return render()}const b=S.ps.filter(p=>p.b).map(p=>({k:p.k,n:p.n,b:1}));S={ph:'lobby',code,ps:b};lobbyFromPeers();return sync()}
+  if(d==='pray')return send({a:'pray'});
+  if(d==='play'&&sel.length===1)return send({a:'play',i:sel[0],tg:tgt});
+  if(d==='def')return send({a:'def',ds:sel.slice()});
+  if(d==='take')return send({a:'def',ds:[]});
+  return}
+ if(!S||S.ph!=='play')return;const cx=ctx();
+ if(t.dataset.i!=null){const i=+t.dataset.i;
+  if(cx==='turn'){sel=sel[0]===i?[]:[i];tgt=null}
+  else if(cx==='def'){sel=sel.includes(i)?sel.filter(x=>x!==i):sel.concat(i)}
+  return render()}
+ if(t.dataset.k!=null&&cx==='turn'){const me=P(myKey),c=sel.length===1?C[me.h[sel[0]]]:null,p=P(t.dataset.k);
+  if(c&&needT(c)&&p&&p.al&&p.k!==myKey){tgt=p.k;render()}}});
+
+setInterval(()=>{
+ if(S&&S.ph==='play'&&(mode==='solo'||mode==='host')){
+  const now=Date.now(),actor=S.pd?P(S.pd.q[0]):cur();
+  if(actor&&actor.b){if(now-lastAct>1100){S.pd?botDef(actor):botTurn(actor);sync()}}
+  else if(actor&&mode==='host'&&now>S.dl){act(actor.k,S.pd?{a:'def',ds:[]}:{a:'pray'});sync()}}
+ updTimer()},400);
+
+if(window.Peer){$('#mk').disabled=$('#jn').disabled=false;$('#net').textContent='オンライン対戦OK。部屋を作るか、コードで入ろう。'}
+else $('#net').textContent='通信ライブラリを読み込めませんでした。CPU対戦なら遊べます。';
+render();
+}
+</script>
+</body></html>
