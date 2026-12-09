@@ -1,22 +1,22 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>天界ランブル</title>
-<meta name="claude:search" content="みんなで遊べるオンラインのカードバトルゲーム。部屋コードで友だちと集まり、武器・防具・道具・奇跡のカードで神々どうしが殴り合い、最後まで生き残った人が勝ち。CPU相手のひとり対戦もできる。空色の天界をイメージした画面の、ゴッドフィールド風パーティーゲーム。">
+<meta name="claude:search" content="みんなで遊べるオンラインのカードバトルゲーム。部屋コードで友だちと集まり、武器・防具・道具・奇跡のカードで神々どうしが殴り合い、最後まで生き残った人が勝ち。連番の武器をまとめて使うコンボ、C〜SSRのレアリティ、SSRを引いたときの派手な演出がある。ゴッドフィールド風パーティーゲーム。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: にぎやかなパーティーゲーム、でも操作は迷わない
    IDEA: 雲の上の闘技場。カードは手札として卓に並ぶ
    PICTURE: プレイヤー列と手札そのものが主役。開始画面は雲と剣と盾
-   COLOUR and TYPE: 空色が主、白いカード、朱色のアクセント。Dela Gothic One + Zen Kaku Gothic New
-   LAYOUT: 上にプレイヤー、中央に今の攻撃、下に手札と操作。600px未満は縦積み */
-:root{color-scheme:light dark;--sky:light-dark(#2b78e4,#123266);--bg:light-dark(#e8f1ff,#081428);--card:light-dark(#fff,#12274a);--ink:light-dark(#0b1a33,#eaf2ff);--mute:light-dark(#4a5d7c,#a3b7d9);--line:light-dark(#c6d7f2,#28446f);--acc:#ff4d2e;--gold:#f6c343;--w:#e0452b;--a:#2f6fdc;--i:#1c9a5c;--m:#9147d6}
+   COLOUR and TYPE: 空色が主、白いカード、朱色のアクセント、SSRだけ虹色。Dela Gothic One + Zen Kaku Gothic New
+   LAYOUT: 上にプレイヤー、中央に今の攻撃とログ、下に手札と操作。600px未満は縦積み */
+:root{color-scheme:light dark;--sky:light-dark(#2b78e4,#123266);--bg:light-dark(#e8f1ff,#081428);--card:light-dark(#fff,#12274a);--ink:light-dark(#0b1a33,#eaf2ff);--mute:light-dark(#4a5d7c,#a3b7d9);--line:light-dark(#c6d7f2,#28446f);--acc:#ff4d2e;--gold:#f6c343;--w:#e0452b;--a:#2f6fdc;--i:#1c9a5c;--m:#9147d6;--rC:#8a94a6;--rUC:#1c9a5c;--rR:#2f6fdc;--rSR:#b03ad6;--rainbow:linear-gradient(90deg,#ff4d6d,#ffb703,#f6e05e,#3ddc97,#4cc9f0,#7b61ff,#ff4d6d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
 h1,h2,.big{font-family:"Dela Gothic One",system-ui,sans-serif;font-weight:400;line-height:1.1;margin:0}
 button,input,select{font:inherit;font-size:16px}
-.btn{min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
-.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}.btn:disabled{opacity:.4;cursor:default}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}.btn.cb{background:var(--gold);border-color:var(--gold);color:#3a2600}.btn:disabled{opacity:.4;cursor:default}
 .btn:focus-visible,.card:focus-visible,.pl:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrap{max-width:1100px;margin:0 auto;padding:16px max(4vw,12px)}
 .note{color:var(--mute);font-size:14px}
@@ -37,6 +37,8 @@ button,input,select{font:inherit;font-size:16px}
 .rules{background:var(--card);border-radius:16px;margin-top:16px;padding:6px 16px}
 .rules summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .rules ul{padding-inline-start:1.2em;margin:0 0 12px}
+.dex{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin:0 0 14px;font-size:14px}
+.dex div{display:flex;gap:8px;align-items:baseline;border-bottom:1px solid var(--line);padding:4px 0}.dex b{flex:none}
 @media(max-width:600px){.hero{grid-template-columns:1fr}.art{order:-1;max-width:320px;margin:0 auto}}
 </style>
 <section id="start">
@@ -48,7 +50,7 @@ button,input,select{font:inherit;font-size:16px}
    <div class="row"><label for="nm" class="note" style="flex:0 0 auto">名前</label><input id="nm" maxlength="10" placeholder="ゼウス"></div>
    <div class="row"><button class="btn go" id="solo">CPUと対戦</button><select id="cpuN" aria-label="CPUの人数"><option value="1">CPU 1人</option><option value="2" selected>CPU 2人</option><option value="3">CPU 3人</option><option value="4">CPU 4人</option></select></div>
    <div class="row"><button class="btn" id="mk" disabled>部屋を作る</button><input id="cd" maxlength="4" placeholder="部屋コード" autocapitalize="characters"><button class="btn" id="jn" disabled>入る</button></div>
-   <div class="note" id="net">オンライン接続を確認しています…</div>
+   <div class="note" id="net">オンライン接続を準備しています…</div>
   </div>
  </div>
  <div class="art" aria-hidden="true">
@@ -65,13 +67,15 @@ button,input,select{font:inherit;font-size:16px}
 </section>
 <div class="wrap" id="rulesWrap">
  <details class="rules"><summary>遊び方</summary><ul>
-  <li>HP40・MP10で始まり、手札は7枚。自分の番の最初に1枚引きます。</li>
-  <li>自分の番にできるのは1つだけ：<b>攻撃</b>（武器・攻撃の奇跡）、<b>道具や回復を使う</b>、<b>祈る</b>（2枚引く）。</li>
+  <li>HP40・MP10で始まり、手札は7枚（最大10枚）。自分の番の最初に1枚引きます。</li>
+  <li>自分の番にできるのは1つだけ：<b>攻撃</b>、<b>道具や奇跡を使う</b>、<b>祈る</b>（2枚引く）、<b>捨てる</b>（いらないカードを何枚でもまとめて捨てる）。</li>
+  <li><b>コンボ</b>：攻撃力が連番（2・3・4 など）の武器は、まとめて1回の攻撃にできます。攻撃力は合計。全体攻撃の武器はコンボに入れられません。</li>
   <li>攻撃されたら<b>防具を何枚でも重ねて</b>防げます。防御を引いた分だけダメージを受けます。</li>
-  <li>炎の攻撃にはふつうの防具が半分しか効かず、氷の盾なら全部効きます。闇の攻撃は聖なる盾でしか防げません。</li>
-  <li>反射の鏡は攻撃を丸ごと相手に返します。カオスはHPの入れかえで、防げません。</li>
-  <li>オンラインは部屋を作ってコードを伝えるだけ。持ち時間（攻撃40秒・防御30秒）を過ぎると自動で祈る／受けます。</li>
+  <li>炎の攻撃にはふつうの防具が半分しか効かず、氷の盾なら全部効きます。闇の攻撃は聖なる盾でしか防げません。天の羽衣はどの攻撃も防ぎます。</li>
+  <li>カードのレアリティは C・UC・R・SR・SSR。SSRを持っている人は全員の画面に表示されます。</li>
+  <li>オンラインでは持ち時間（攻撃40秒・防御30秒）を過ぎると自動で祈る／受けます。</li>
  </ul></details>
+ <details class="rules"><summary>カード図鑑</summary><div class="dex" id="dex"></div></details>
 </div>
 
 <style>
@@ -91,7 +95,7 @@ button,input,select{font:inherit;font-size:16px}
 <style>
 #game{padding-top:12px}
 .pls{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-.pl{text-align:start;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--ink);cursor:default}
+.pl{position:relative;text-align:start;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--ink);cursor:default}
 .pl.turn{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 35%,transparent)}
 .pl.pick{cursor:pointer;border-style:dashed;border-color:var(--acc)}.pl.tg{background:color-mix(in srgb,var(--acc) 18%,var(--card));border-style:solid;border-color:var(--acc)}
 .pl.dead{opacity:.4}.pl.hit{animation:shake .45s}
@@ -99,123 +103,192 @@ button,input,select{font:inherit;font-size:16px}
 .pn{font-weight:700;display:flex;justify-content:space-between;gap:6px}.pn span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{height:8px;border-radius:4px;background:var(--line);margin:6px 0 4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--i);transition:width .3s}
 .bar.low i{background:var(--acc)}
-.ps{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}.ps b{color:var(--ink)}.po{color:var(--m);font-weight:700}
-.stage{margin:12px 0;background:var(--sky);color:#fff;border-radius:16px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}
+.ps{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}.ps b{color:var(--ink)}.po{color:var(--m);font-weight:700}.sh{color:var(--gold);font-weight:700}
+.ssrb{display:inline-block;margin-top:5px;font-size:12px;font-weight:700;color:#fff;padding:2px 8px;border-radius:99px;background:var(--rainbow);background-size:200% 100%;animation:flow 2s linear infinite;text-shadow:0 1px 2px #0006}
+@keyframes flow{to{background-position:200% 0}}
+.stage{margin:12px 0 6px;background:var(--sky);color:#fff;border-radius:16px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}
 .stage h2{font-size:clamp(22px,4vw,32px)}.stage .tm{font-size:14px;opacity:.85}
+.mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mini .card{min-height:0;width:104px;cursor:default}
 .lg{list-style:none;margin:0;padding:0;font-size:14px;display:grid;gap:2px}.lg li:last-child{font-weight:700}
+.logall{background:var(--card);border-radius:12px;margin-bottom:12px;padding:0 12px}
+.logall summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.logall ol{list-style:none;margin:0 0 10px;padding:0;max-height:45vh;overflow-y:auto;font-size:14px}
+.logall li{display:flex;gap:10px;padding:3px 0;border-top:1px solid var(--line)}.logall li span{flex:none;width:3.2em;color:var(--mute);font-variant-numeric:tabular-nums}
 .hand{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
-.card{position:relative;text-align:start;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:8px 10px 10px;min-height:112px;cursor:pointer;border-top:8px solid var(--tc)}
-.card .cn{font-weight:700;font-size:15px}.card .cv{font-family:"Dela Gothic One";font-size:30px;color:var(--tc);line-height:1.1}.card .cd{font-size:13px;color:var(--mute)}
-.card .mp{position:absolute;top:6px;right:8px;font-size:12px;color:var(--m);font-weight:700}
+.card{position:relative;text-align:start;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:8px 10px 10px;min-height:118px;cursor:pointer;border-top:8px solid var(--tc)}
+.card .cn{font-weight:700;font-size:15px;margin-top:14px}.card .cv{font-family:"Dela Gothic One";font-size:30px;color:var(--tc);line-height:1.1}.card .cd{font-size:13px;color:var(--mute)}
+.card .mp{position:absolute;top:4px;right:8px;font-size:12px;color:var(--m);font-weight:700}
+.rr{position:absolute;top:4px;left:8px;font-size:11px;font-weight:700;color:#fff;padding:0 6px;border-radius:6px;background:var(--rc)}
+.r-SR{box-shadow:0 0 0 2px var(--rSR) inset}
+.r-SSR{border-color:transparent;background:linear-gradient(var(--card),var(--card)) padding-box,var(--rainbow) border-box;border-top:8px solid var(--tc)}
+.r-SSR .rr{background:var(--rainbow);background-size:200% 100%;animation:flow 2s linear infinite}
 .card.sel{border-color:var(--acc);transform:translateY(-4px);box-shadow:0 6px 0 var(--acc)}.card:disabled{opacity:.38;cursor:default}
-.stage .card{cursor:default;max-width:200px;justify-self:end}
 .bar2{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin-top:8px;border-top:2px solid var(--line)}
 .hint{font-weight:700;margin-bottom:8px}
-@media(max-width:600px){.stage{grid-template-columns:1fr}.stage .card{justify-self:start}.pls{grid-template-columns:repeat(2,minmax(0,1fr))}.hand{grid-template-columns:repeat(3,minmax(0,1fr))}.card{min-height:100px;padding:6px 8px}.card .cv{font-size:24px}.card .cn{font-size:13px}}
+@media(max-width:600px){.stage{grid-template-columns:1fr}.pls{grid-template-columns:repeat(2,minmax(0,1fr))}.hand{grid-template-columns:repeat(3,minmax(0,1fr))}.card{min-height:104px;padding:6px 8px}.card .cv{font-size:24px}.card .cn{font-size:13px}.btn{padding:8px 12px}}
 </style>
 <section id="game" class="wrap" hidden>
  <div class="pls" id="pls"></div>
  <div class="stage"><div><h2 id="sh"></h2><div class="tm" id="tm"></div><div id="sc"></div></div><ul class="lg" id="lg"></ul></div>
+ <details class="logall" id="logall"><summary id="logsum">これまでのログ</summary><ol id="logl"></ol></details>
  <div class="hand" id="hand"></div>
  <div class="bar2"><div class="hint" id="hint"></div><div class="row" id="ctl"></div></div>
 </section>
+
+<style>
+#fx{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle,#2a0f4dcc,#000e 70%);overflow:hidden;cursor:pointer}
+#fx::after{content:"";position:absolute;inset:0;background:#fff;animation:flash .7s ease-out forwards;pointer-events:none}
+@keyframes flash{from{opacity:1}to{opacity:0}}
+#fxc{position:absolute;inset:0;width:100%;height:100%}
+.rays{position:absolute;width:220vmax;height:220vmax;background:repeating-conic-gradient(from 0deg,#ffd70055 0 6deg,transparent 6deg 18deg,#ff4d6d44 18deg 24deg,transparent 24deg 36deg,#4cc9f044 36deg 42deg,transparent 42deg 54deg);animation:spin 6s linear infinite;-webkit-mask:radial-gradient(circle,#000 10%,transparent 55%);mask:radial-gradient(circle,#000 10%,transparent 55%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fxin{position:relative;text-align:center;color:#fff;display:grid;justify-items:center;gap:10px}
+.fxt{font-family:"Dela Gothic One";font-size:clamp(84px,22vw,170px);line-height:1;background:var(--rainbow);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #ffd700) drop-shadow(0 0 40px #ff4d6d);animation:pop .7s cubic-bezier(.2,1.8,.4,1) both,flow 1.2s linear infinite}
+@keyframes pop{0%{transform:scale(3) rotate(-12deg);opacity:0}60%{opacity:1}100%{transform:none}}
+#fxcard .card{width:170px;min-height:150px;cursor:default;box-shadow:0 0 30px #ffd700,0 0 70px #ff4d6d99;animation:rise .8s .25s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes rise{from{transform:translateY(80px) scale(.3) rotate(20deg);opacity:0}to{transform:none;opacity:1}}
+.fxs{font-family:"Dela Gothic One";font-size:clamp(22px,5vw,34px);text-shadow:0 0 12px #ffd700;animation:pop .6s .5s both}
+.fxn{font-size:14px;opacity:.8}
+.quake{animation:quake .5s}
+@keyframes quake{10%,50%,90%{transform:translate(-8px,4px)}30%,70%{transform:translate(8px,-5px)}}
+</style>
+<div id="fx" hidden><canvas id="fxc"></canvas><div class="rays"></div><div class="fxin"><div class="fxt">SSR</div><div id="fxcard"></div><div class="fxs">激レア降臨！！</div><div class="fxn">タップで閉じる</div></div></div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const C={1:{n:'木の棒',t:'w',v:2,w:9},2:{n:'ナイフ',t:'w',v:3,w:10},3:{n:'鉄の剣',t:'w',v:5,w:8},4:{n:'大斧',t:'w',v:8,w:5},5:{n:'炎の剣',t:'w',v:6,e:'fire',w:5},6:{n:'毒の短剣',t:'w',v:3,e:'poison',w:5},7:{n:'闇の鎌',t:'w',v:7,e:'dark',w:4},8:{n:'聖剣',t:'w',v:11,w:2},9:{n:'雷の槍',t:'w',v:4,all:1,w:4},
-10:{n:'木の盾',t:'a',v:2,w:10},11:{n:'鉄の盾',t:'a',v:4,w:8},12:{n:'重鎧',t:'a',v:6,w:4},13:{n:'聖なる盾',t:'a',v:5,e:'holy',w:4},14:{n:'氷の盾',t:'a',v:4,e:'ice',w:4},15:{n:'反射の鏡',t:'a',v:0,e:'mirror',w:3},
-16:{n:'薬草',t:'i',v:8,w:8},17:{n:'エリクサー',t:'i',v:20,w:2},18:{n:'魔力の水',t:'i',v:5,e:'mp',w:5},19:{n:'解毒薬',t:'i',v:3,e:'cure',w:4},
-20:{n:'ファイア',t:'m',v:7,e:'fire',mp:3,w:4},21:{n:'サンダー',t:'m',v:5,all:1,mp:5,w:3},22:{n:'ヒール',t:'m',v:12,heal:1,mp:3,w:4},23:{n:'ドレイン',t:'m',v:5,e:'dark',drain:1,mp:4,w:3},24:{n:'カオス',t:'m',e:'swap',mp:6,w:2},25:{n:'強奪',t:'m',e:'steal',mp:2,w:3}};
-const POOL=[];for(const id in C)for(let i=0;i<C[id].w;i++)POOL.push(+id);
-const draw=()=>POOL[Math.random()*POOL.length|0];
-const isAtk=c=>c.t==='w'||(c.t==='m'&&c.v&&!c.heal);
-const needT=c=>(isAtk(c)&&!c.all)||c.e==='swap'||c.e==='steal';
-const isSup=c=>c.t==='i'||!!c.heal;
-const EL={fire:'炎',dark:'闇',poison:'毒'};
+/* ---- カード ---- t:w武器 a防具 i道具 m奇跡 / r:レアリティ */
+const C={
+1:{n:'小石',t:'w',v:1,r:'C'},2:{n:'木の棒',t:'w',v:2,r:'C'},3:{n:'ナイフ',t:'w',v:3,r:'C'},4:{n:'こん棒',t:'w',v:4,r:'C'},
+5:{n:'鉄の剣',t:'w',v:5,r:'UC'},6:{n:'毒の短剣',t:'w',v:3,po:1,r:'UC'},7:{n:'炎の剣',t:'w',v:6,e:'fire',r:'UC'},14:{n:'長槍',t:'w',v:6,r:'UC'},
+8:{n:'闇の鎌',t:'w',v:7,e:'dark',r:'R'},9:{n:'大斧',t:'w',v:8,r:'R'},10:{n:'雷の槍',t:'w',v:4,all:1,r:'R'},
+11:{n:'雷神の槌',t:'w',v:9,r:'SR'},12:{n:'竜殺しの剣',t:'w',v:10,r:'SR'},13:{n:'神剣ラグナ',t:'w',v:13,r:'SSR'},
+20:{n:'木の盾',t:'a',v:2,r:'C'},21:{n:'革の鎧',t:'a',v:3,r:'C'},22:{n:'鉄の盾',t:'a',v:4,r:'UC'},23:{n:'氷の盾',t:'a',v:4,e:'ice',r:'UC'},
+24:{n:'重鎧',t:'a',v:6,r:'R'},25:{n:'聖なる盾',t:'a',v:5,e:'holy',r:'R'},26:{n:'反射の鏡',t:'a',v:0,e:'mirror',r:'SR'},27:{n:'天の羽衣',t:'a',v:10,e:'divine',r:'SSR'},
+30:{n:'薬草',t:'i',v:6,r:'C'},31:{n:'魔力の水',t:'i',v:5,e:'mp',r:'C'},32:{n:'解毒薬',t:'i',v:2,e:'cure',r:'UC'},33:{n:'秘薬',t:'i',v:12,r:'R'},
+34:{n:'神の恵み',t:'i',v:10,e:'bless',r:'SR'},35:{n:'エリクサー',t:'i',v:18,e:'cure',r:'SR'},
+40:{n:'ファイア',t:'m',v:7,e:'fire',mp:3,r:'UC'},41:{n:'ヒール',t:'m',v:10,heal:1,mp:3,r:'UC'},42:{n:'強奪',t:'m',e:'steal',mp:2,r:'UC'},
+43:{n:'呪い',t:'m',e:'curse',mp:3,r:'R'},44:{n:'サンダー',t:'m',v:5,all:1,mp:5,r:'R'},45:{n:'ドレイン',t:'m',v:6,e:'dark',drain:1,mp:4,r:'R'},
+46:{n:'聖なる加護',t:'m',e:'shield',mp:4,r:'SR'},47:{n:'メテオ',t:'m',v:12,e:'fire',all:1,mp:8,r:'SSR'},48:{n:'カオス',t:'m',e:'swap',mp:6,r:'SSR'}};
+const RW={C:42,UC:28,R:17,SR:9,SSR:4},RL=['C','UC','R','SR','SSR'];
+const POOL=[];{const cnt={};for(const id in C)cnt[C[id].r]=(cnt[C[id].r]||0)+1;let s=0;for(const id in C){s+=RW[C[id].r]/cnt[C[id].r];POOL.push([s,+id])}}
+const draw=()=>{const x=Math.random()*POOL[POOL.length-1][0];return POOL.find(p=>p[0]>=x)[1]};
+const isAtk=c=>c.t==='w'||(c.t==='m'&&!!c.v&&!c.heal);
+const needT=c=>(isAtk(c)&&!c.all)||['swap','steal','curse'].includes(c.e);
+const isSup=c=>c.t==='i'||!!c.heal||c.e==='shield';
+const comboOK=cs=>{if(cs.length<2||!cs.every(c=>c&&c.t==='w'&&!c.all))return false;const v=cs.map(c=>c.v).sort((a,b)=>a-b);return v.every((x,i)=>!i||x===v[i-1]+1)};
+const EL={fire:'炎',dark:'闇'};
 function desc(c){
- if(isAtk(c))return '攻撃'+(c.all?'・全員':'')+(EL[c.e]?'・'+EL[c.e]:'')+(c.drain?'・吸収':'');
- if(c.t==='a')return c.e==='mirror'?'攻撃をはね返す':'防御'+(c.e==='holy'?'・闇も防ぐ':c.e==='ice'?'・炎に強い':'');
- return {mp:'MP回復',cure:'毒を治す＋HP',swap:'相手とHPを入れかえ',steal:'相手の手札を1枚奪う'}[c.e]||'HP回復';}
-const num=c=>c.e==='mirror'?'↺':c.e==='swap'?'⇄':c.e==='steal'?'奪':(isSup(c)?'+':'')+c.v;
+ if(isAtk(c))return '攻撃'+(c.all?'・全員':'')+(EL[c.e]?'・'+EL[c.e]:'')+(c.po?'・毒':'')+(c.drain?'・吸収':'');
+ if(c.t==='a')return c.e==='mirror'?'攻撃をはね返す':'防御'+({holy:'・闇も防ぐ',ice:'・炎に強い',divine:'・全属性を防ぐ'}[c.e]||'');
+ return {mp:'MP回復',cure:'毒を治す＋HP',bless:'HP回復＋MP5',swap:'相手とHPを入れかえ',steal:'相手の手札を1枚奪う',curse:'相手を毒にする',shield:'次の攻撃を1回無効'}[c.e]||'HP回復'}
+const num=c=>({mirror:'↺',swap:'⇄',steal:'奪',curse:'毒',shield:'盾'})[c.e]||(isSup(c)?'+':'')+c.v;
 const GODS=['オーディン','アマテラス','ラー','トール','アテナ','スサノオ'];
-const TC={w:'var(--w)',a:'var(--a)',i:'var(--i)',m:'var(--m)'};
+const TC={w:'var(--w)',a:'var(--a)',i:'var(--i)',m:'var(--m)'},RC={C:'var(--rC)',UC:'var(--rUC)',R:'var(--rR)',SR:'var(--rSR)',SSR:'#000'};
+const ssrN=p=>p.h.filter(id=>C[id].r==='SSR').length;
+$('#dex').innerHTML=RL.map(r=>Object.values(C).filter(c=>c.r===r).map(c=>`<div><b style="color:${RC[r]==='#000'?'var(--gold)':RC[r]}">${r}</b><span>${c.n}　${isAtk(c)||c.t==='a'?c.v+' ':''}${desc(c)}${c.mp?`（MP${c.mp}）`:''}</span></div>`).join('')).join('');
 
-let S=null,mode='',myKey='me',code='',sel=[],tgt=null,lastAct=0,prevHp={},hostGone=false,soloList=null,stKey='';
+let S=null,mode='',myKey='me',code='',sel=[],tgt=null,lastAct=0,prevHp={},hostGone=false,soloList=null,stKey='',ssrSeen={g:'',n:-1};
 try{$('#nm').value=localStorage.getItem('tr-name')||''}catch(e){}
 const myName=()=>{const v=$('#nm').value.trim().slice(0,10)||'ゼウス';try{localStorage.setItem('tr-name',v)}catch(e){}return v};
 
 /* ---- ゲームの中身（ホスト／ひとり対戦で動く） ---- */
-const P=k=>S.ps.find(p=>p.k===k), cur=()=>S.ps[S.t], alive=()=>S.ps.filter(p=>p.al);
-function log(m){S.lg.push(m);while(S.lg.length>6)S.lg.shift()}
+const P=k=>S.ps.find(p=>p.k===k),cur=()=>S.ps[S.t],alive=()=>S.ps.filter(p=>p.al);
+function log(m){S.lg.push([S.n,m]);while(S.lg.length>400)S.lg.shift()}
 function give(p,n){for(let i=0;i<n&&p.h.length<10;i++)p.h.push(draw())}
 function kill(p){if(p.al&&p.hp<=0){p.hp=0;p.al=0;log(`${p.n}は天に召された…`)}}
+const names=ids=>ids.map(id=>C[id].n).join('＋');
 function newGame(list){
- S={ph:'play',code,g:Math.random().toString(36).slice(2,8),ps:list.map(x=>({k:x.k,n:x.n,b:x.b?1:0,hp:40,mp:10,h:[],al:1,po:0})),t:0,pd:null,lg:[],w:'',dl:0};
- S.ps.forEach(p=>give(p,7));S.t=Math.random()*S.ps.length|0;log('戦いが始まった！');startTurn();lastAct=Date.now();}
-function startTurn(){const p=cur();if(p.po){p.hp-=2;log(`${p.n}は毒で2ダメージ`);kill(p);if(!p.al)return nextTurn()}give(p,1);S.dl=Date.now()+40000}
+ S={ph:'play',code,n:0,g:Math.random().toString(36).slice(2,8),ps:list.map(x=>({k:x.k,n:x.n,b:x.b?1:0,hp:40,mp:10,h:[],al:1,po:0,sh:0})),t:0,pd:null,lg:[],w:'',dl:0};
+ S.ps.forEach(p=>give(p,7));S.t=Math.random()*S.ps.length|0;log('戦いが始まった！');startTurn();lastAct=Date.now()}
+function startTurn(){S.n++;const p=cur();if(p.po){p.hp-=2;log(`${p.n}は毒で2ダメージ`);kill(p);if(!p.al)return nextTurn()}give(p,1);S.dl=Date.now()+40000}
 function nextTurn(){const a=alive();if(a.length<=1){S.ph='over';S.pd=null;S.w=a[0]?a[0].n:'';log(a[0]?`${a[0].n}の勝利！`:'相打ちで引き分け');return}
  let i=S.t;do{i=(i+1)%S.ps.length}while(!S.ps[i].al);S.t=i;startTurn()}
-function eff(c,a){if(a.e==='mirror')return 0;if(c.e==='dark')return a.e==='holy'?a.v:0;if(c.e==='fire')return a.e==='ice'?a.v:Math.floor(a.v/2);return a.v}
+function eff(at,a){if(a.e==='mirror')return 0;if(a.e==='divine')return a.v;if(at.e==='dark')return a.e==='holy'?a.v:0;if(at.e==='fire')return a.e==='ice'?a.v:Math.floor(a.v/2);return a.v}
+function attack(p,cs,all,tg,label){
+ const es=[...new Set(cs.map(id=>C[id].e).filter(e=>EL[e]))];
+ S.pd={f:p.k,cs,v:cs.reduce((s,id)=>s+C[id].v,0),e:es.length===1?es[0]:'',po:cs.some(id=>C[id].po)?1:0,dr:cs.some(id=>C[id].drain)?1:0,q:all?alive().filter(x=>x!==p).map(x=>x.k):[tg.k]};
+ S.dl=Date.now()+30000;log(`${p.n}の${label}【${names(cs)}】攻撃${S.pd.v}`+(all?' → 全員':` → ${tg.n}`))}
 function act(k,a){
  if(!S||S.ph!=='play'||!a)return;lastAct=Date.now();
  if(S.pd){if(a.a==='def'&&S.pd.q[0]===k)defend(k,Array.isArray(a.ds)?a.ds:[]);return}
  const p=cur();if(p.k!==k)return;
  if(a.a==='pray'){give(p,2);log(`${p.n}は祈った（2枚引いた）`);return nextTurn()}
+ if(a.a==='disc'){const is=[...new Set(Array.isArray(a.is)?a.is:[])].filter(i=>Number.isInteger(i)&&C[p.h[i]]).sort((x,y)=>y-x);if(!is.length)return;
+  const ids=is.map(i=>p.h.splice(i,1)[0]);log(`${p.n}は${ids.length}枚捨てた（${names(ids)}）`);return nextTurn()}
+ if(a.a==='combo'){const is=[...new Set(Array.isArray(a.is)?a.is:[])].filter(i=>Number.isInteger(i)&&C[p.h[i]]);
+  const tg=P(a.tg);if(is.length!==(a.is||[]).length||!comboOK(is.map(i=>C[p.h[i]]))||!tg||!tg.al||tg===p)return;
+  const ids=is.sort((x,y)=>y-x).map(i=>p.h.splice(i,1)[0]).sort((x,y)=>C[x].v-C[y].v);return attack(p,ids,0,tg,'コンボ！')}
  if(a.a!=='play')return;
  const i=a.i,id=p.h[i],c=C[id];if(!c||c.t==='a'||(c.mp||0)>p.mp)return;
  let tg=null;if(needT(c)){tg=P(a.tg);if(!tg||!tg.al||tg===p)return}
  p.h.splice(i,1);p.mp-=c.mp||0;
- if(isSup(c)){if(c.e==='mp')p.mp=Math.min(99,p.mp+c.v);else{if(c.e==='cure')p.po=0;p.hp=Math.min(99,p.hp+c.v)}log(`${p.n}は【${c.n}】を使った`);return nextTurn()}
+ if(isSup(c)){
+  if(c.e==='mp')p.mp=Math.min(99,p.mp+c.v);else if(c.e==='shield')p.sh=1;
+  else{if(c.e==='cure')p.po=0;if(c.e==='bless')p.mp=Math.min(99,p.mp+5);p.hp=Math.min(99,p.hp+c.v)}
+  log(`${p.n}は【${c.n}】を使った`);return nextTurn()}
  if(c.e==='swap'){const x=p.hp;p.hp=tg.hp;tg.hp=x;log(`${p.n}の【カオス】！ ${tg.n}とHPが入れかわった`);return nextTurn()}
+ if(c.e==='curse'){tg.po=1;log(`${p.n}の【呪い】！ ${tg.n}は毒になった`);return nextTurn()}
  if(c.e==='steal'){if(tg.h.length){const s=tg.h.splice(Math.random()*tg.h.length|0,1)[0];if(p.h.length<10)p.h.push(s);log(`${p.n}は${tg.n}から【${C[s].n}】を奪った`)}else log(`${tg.n}の手札は空だった`);return nextTurn()}
- const q=c.all?alive().filter(x=>x!==p).map(x=>x.k):[tg.k];
- S.pd={f:p.k,c:id,q};S.dl=Date.now()+30000;log(`${p.n}の【${c.n}】！`+(c.all?' 全員を攻撃':` → ${tg.n}`));}
+ attack(p,[id],c.all,tg,'')}
 function defend(k,ds){
- const d=P(k),f=P(S.pd.f),c=C[S.pd.c];
+ const d=P(k),f=P(S.pd.f),at=S.pd;
  const idx=[...new Set(ds)].filter(i=>Number.isInteger(i)&&C[d.h[i]]&&C[d.h[i]].t==='a').sort((x,y)=>y-x);
- const used=idx.map(i=>C[d.h[i]]);idx.forEach(i=>d.h.splice(i,1));
- if(used.some(a=>a.e==='mirror')){f.hp-=c.v;log(`${d.n}の【反射の鏡】！ ${f.n}に${c.v}ダメージ`)}
- else{const df=used.reduce((s,a)=>s+eff(c,a),0),dmg=Math.max(0,c.v-df);d.hp-=dmg;
-  if(dmg&&c.e==='poison')d.po=1;if(dmg&&c.drain)f.hp=Math.min(99,f.hp+dmg);
-  log(`${d.n}に${dmg}ダメージ`+(df?`（防御${df}）`:'')+(dmg&&c.e==='poison'?'・毒をうけた':''))}
+ const uids=idx.map(i=>d.h[i]),used=uids.map(id=>C[id]),mir=used.some(a=>a.e==='mirror');
+ if(mir||!d.sh)idx.forEach(i=>d.h.splice(i,1));
+ if(mir){f.hp-=at.v;log(`${d.n}の【反射の鏡】！ ${f.n}に${at.v}ダメージ`)}
+ else if(d.sh){d.sh=0;log(`${d.n}は【聖なる加護】で攻撃を無効にした`)}
+ else{const df=used.reduce((s,a)=>s+eff(at,a),0),dmg=Math.max(0,at.v-df);d.hp-=dmg;
+  if(dmg&&at.po)d.po=1;if(dmg&&at.dr)f.hp=Math.min(99,f.hp+dmg);
+  log(`${d.n}に${dmg}ダメージ`+(uids.length?`（【${names(uids)}】で防御${df}）`:'')+(dmg&&at.po?'・毒をうけた':''))}
  kill(d);kill(f);S.pd.q.shift();while(S.pd.q.length&&!P(S.pd.q[0]).al)S.pd.q.shift();
  if(!S.pd.q.length||!f.al){S.pd=null;nextTurn()}else S.dl=Date.now()+30000}
+function bestCombo(H){
+ const ws=H.filter(x=>x.c.t==='w'&&!x.c.all),by={};ws.forEach(x=>{if(!by[x.c.v])by[x.c.v]=x});
+ let best=null;const vs=Object.keys(by).map(Number).sort((a,b)=>a-b);
+ for(let s=0;s<vs.length;s++){let run=[by[vs[s]]];for(let j=s+1;j<vs.length&&vs[j]===vs[j-1]+1;j++){run.push(by[vs[j]]);const sum=run.reduce((t,x)=>t+x.c.v,0);if(!best||sum>best.v)best={v:sum,is:run.map(x=>x.i)}}}
+ return best}
 function botTurn(p){
  const H=p.h.map((id,i)=>({c:C[id],i})),can=x=>(x.c.mp||0)<=p.mp,foes=alive().filter(x=>x!==p);
  const rich=foes.slice().sort((a,b)=>b.hp-a.hp)[0],weak=foes.slice().sort((a,b)=>a.hp-b.hp)[0];
  let x;
  if(p.po&&(x=H.find(x=>x.c.e==='cure')))return act(p.k,{a:'play',i:x.i});
- if(p.hp<=18&&(x=H.filter(x=>isSup(x.c)&&x.c.e!=='mp'&&can(x)).sort((a,b)=>b.c.v-a.c.v)[0]))return act(p.k,{a:'play',i:x.i});
+ if(!p.sh&&p.hp<=25&&(x=H.find(x=>x.c.e==='shield'&&can(x))))return act(p.k,{a:'play',i:x.i});
+ if(p.hp<=18&&(x=H.filter(x=>isSup(x.c)&&x.c.v&&x.c.e!=='mp'&&can(x)).sort((a,b)=>b.c.v-a.c.v)[0]))return act(p.k,{a:'play',i:x.i});
  if((x=H.find(x=>x.c.e==='swap'&&can(x)))&&rich.hp-p.hp>=15)return act(p.k,{a:'play',i:x.i,tg:rich.k});
- if(x=H.filter(x=>isAtk(x.c)&&can(x)).sort((a,b)=>b.c.v-a.c.v)[0])return act(p.k,{a:'play',i:x.i,tg:weak.k});
+ const one=H.filter(x=>isAtk(x.c)&&can(x)).sort((a,b)=>b.c.v-a.c.v)[0],cb=bestCombo(H);
+ if(cb&&(!one||cb.v>one.c.v))return act(p.k,{a:'combo',is:cb.is,tg:weak.k});
+ if(one)return act(p.k,{a:'play',i:one.i,tg:weak.k});
+ if((x=H.find(x=>x.c.e==='curse'&&can(x)))&&!rich.po)return act(p.k,{a:'play',i:x.i,tg:rich.k});
  if(x=H.find(x=>x.c.e==='steal'&&can(x)))return act(p.k,{a:'play',i:x.i,tg:rich.k});
  if(p.mp<6&&(x=H.find(x=>x.c.e==='mp')))return act(p.k,{a:'play',i:x.i});
+ const junk=H.filter(x=>x.c.r==='C'&&x.c.v<=2);if(p.h.length>=9&&junk.length)return act(p.k,{a:'disc',is:junk.map(x=>x.i)});
  act(p.k,{a:'pray'})}
 function botDef(p){
- const c=C[S.pd.c],A=p.h.map((id,i)=>({a:C[id],i})).filter(x=>x.a.t==='a');
- const m=A.find(x=>x.a.e==='mirror');if(m&&c.v>=7)return act(p.k,{a:'def',ds:[m.i]});
- const ds=[];let s=0;for(const x of A.filter(x=>eff(c,x.a)>0).sort((x,y)=>eff(c,y.a)-eff(c,x.a))){if(s>=c.v)break;ds.push(x.i);s+=eff(c,x.a)}
+ const at=S.pd;if(p.sh)return act(p.k,{a:'def',ds:[]});
+ const A=p.h.map((id,i)=>({a:C[id],i})).filter(x=>x.a.t==='a');
+ const m=A.find(x=>x.a.e==='mirror');if(m&&at.v>=8)return act(p.k,{a:'def',ds:[m.i]});
+ const ds=[];let s=0;for(const x of A.filter(x=>eff(at,x.a)>0).sort((x,y)=>eff(at,y.a)-eff(at,x.a))){if(s>=at.v)break;ds.push(x.i);s+=eff(at,x.a)}
  act(p.k,{a:'def',ds})}
 
 /* ---- 通信（PeerJS：ホストの端末が審判になる） ---- */
-let peer=null,conn=null;const conns=new Map(),names=new Map();
+let peer=null,conn=null;const conns=new Map(),names2=new Map();
 const clip=s=>typeof s==='string'?s.trim().slice(0,10)||'名無し':'名無し';
 function sync(){if(mode==='host'){for(const c of conns.values())if(c.open)try{c.send({t:'st',st:S})}catch(e){}}render()}
 function send(a){sel=[];tgt=null;
  if(mode==='guest'){if(conn&&conn.open)conn.send({t:'act',a})}
  else{act(myKey,a);sync()}render()}
-function lobbyFromPeers(){const hum=[{k:myKey,n:myName()}];for(const [k,n] of names)hum.push({k,n});
+function lobbyFromPeers(){const hum=[{k:myKey,n:myName()}];for(const [k,n] of names2)hum.push({k,n});
  S={ph:'lobby',code,ps:hum.concat(S&&S.ps?S.ps.filter(p=>p.b):[]).slice(0,6)}}
 function onHostData(c,d){if(!d||typeof d!=='object')return;
- if(d.t==='hello'){names.set(c.peer,clip(d.name));if(S.ph==='lobby')lobbyFromPeers();sync()}
- else if(d.t==='act'&&S.ph==='play'&&d.a&&typeof d.a==='object'){act(c.peer,{a:d.a.a,i:d.a.i,tg:d.a.tg,ds:d.a.ds});sync()}}
+ if(d.t==='hello'){names2.set(c.peer,clip(d.name));if(S.ph==='lobby')lobbyFromPeers();sync()}
+ else if(d.t==='act'&&S.ph==='play'&&d.a&&typeof d.a==='object'){const a=d.a;act(c.peer,{a:a.a,i:a.i,is:a.is,tg:a.tg,ds:a.ds});sync()}}
 const PID=c=>'tenkai-rumble-'+c.toLowerCase();
 function joinRoom(c,asHost){
  if(!window.Peer){$('#net').textContent='通信ライブラリを読み込めませんでした。ページを再読み込みしてください。';return}
- code=c;mode=asHost?'host':'guest';hostGone=false;S=null;conns.clear();names.clear();render();
+ code=c;mode=asHost?'host':'guest';hostGone=false;S=null;conns.clear();names2.clear();render();
  const PO=window.PEER_OPTS||{};peer=asHost?new Peer(PID(c),PO):new Peer(PO);
  peer.on('error',e=>{
   if(asHost&&e.type==='unavailable-id'){peer.destroy();return $('#mk').onclick()}
@@ -225,16 +298,39 @@ function joinRoom(c,asHost){
   if(asHost){S={ph:'lobby',code,ps:[{k:myKey,n:myName()}]};render();
    peer.on('connection',c2=>{c2.on('open',()=>{conns.set(c2.peer,c2);sync()});
     c2.on('data',d=>onHostData(c2,d));
-    c2.on('close',()=>{conns.delete(c2.peer);names.delete(c2.peer);if(S&&S.ph==='lobby'){lobbyFromPeers();sync()}})})}
+    c2.on('close',()=>{conns.delete(c2.peer);names2.delete(c2.peer);if(S&&S.ph==='lobby'){lobbyFromPeers();sync()}})})}
   else{conn=peer.connect(PID(c),{reliable:true});
    conn.on('open',()=>conn.send({t:'hello',name:myName()}));
    conn.on('data',d=>{if(d&&d.t==='st'&&d.st&&Array.isArray(d.st.ps)){S=d.st;hostGone=false;render()}});
    conn.on('close',()=>{hostGone=true;render()})}})}
-function leave(){try{if(peer)peer.destroy()}catch(e){}peer=null;conn=null;conns.clear();names.clear();mode='';S=null;render()}
+function leave(){try{if(peer)peer.destroy()}catch(e){}peer=null;conn=null;conns.clear();names2.clear();mode='';S=null;render()}
+
 $('#solo').onclick=()=>{mode='solo';myKey='me';code='';const n=+$('#cpuN').value;
  soloList=[{k:'me',n:myName()}].concat(GODS.slice(0,n).map((g,i)=>({k:'cpu'+i,n:g,b:1})));newGame(soloList);render()};
 $('#mk').onclick=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=a[Math.random()*a.length|0];joinRoom(c,true)};
 $('#jn').onclick=()=>{const c=$('#cd').value.trim().toUpperCase();if(/^[A-Z0-9]{4}$/.test(c))joinRoom(c,false);else $('#net').textContent='4文字の部屋コードを入れてください。'};
+
+/* ---- SSR演出（引いた本人の画面だけ） ---- */
+let AC=null;const fxQ=[];let fxOn=false,fxTimer=0;
+document.addEventListener('pointerdown',()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}},{capture:true});
+function fanfare(){if(!AC)return;try{const t=AC.currentTime,g=AC.createGain();g.connect(AC.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+2.2);
+ [523,659,784,1047,1319,1568].forEach((f,i)=>{const o=AC.createOscillator();o.type=i<5?'triangle':'sawtooth';o.frequency.setValueAtTime(f,t+i*.08);o.connect(g);o.start(t+i*.08);o.stop(t+2.2)});
+ const b=AC.createBuffer(1,AC.sampleRate*.6,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)*.4;
+ const n=AC.createBufferSource(),hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=4000;n.buffer=b;n.connect(hp);hp.connect(g);n.start(t+.45)}catch(e){}}
+function sparks(){const cv=$('#fxc');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const W=cv.width=innerWidth,H=cv.height=innerHeight,x=cv.getContext('2d');
+ const cols=['#ffd700','#fff3a0','#ff4d6d','#4cc9f0','#7b61ff','#3ddc97'],ps=[];
+ const burst=()=>{for(let i=0;i<120;i++){const a=Math.random()*6.283,s=3+Math.random()*11;ps.push({x:W/2,y:H/2,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,r:2+Math.random()*4,c:cols[i%6],l:60+Math.random()*60})}};
+ burst();setTimeout(burst,350);const t0=performance.now();
+ (function f(now){x.clearRect(0,0,W,H);for(const p of ps){p.x+=p.vx;p.y+=p.vy;p.vy+=.18;p.vx*=.985;p.l--;if(p.l>0){x.globalAlpha=Math.min(1,p.l/30);x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill()}}
+  if(now-t0<3500&&fxOn)requestAnimationFrame(f);else x.clearRect(0,0,W,H)})(t0)}
+function showSSR(id){fxQ.push(id);if(!fxOn)nextFx()}
+function nextFx(){const id=fxQ.shift();if(id==null){fxOn=false;$('#fx').hidden=true;return}
+ fxOn=true;const fx=$('#fx');fx.hidden=false;$('#fxcard').innerHTML=cardHTML(C[id],null,true,false);
+ const t=fx.querySelector('.fxt'),s=fx.querySelector('.fxs');[t,s,$('#fxcard'),fx].forEach(el=>{el.style.animation='none';el.offsetWidth;el.style.animation=''});
+ document.body.classList.remove('quake');document.body.offsetWidth;document.body.classList.add('quake');
+ try{navigator.vibrate&&navigator.vibrate([80,40,80,40,300])}catch(e){}
+ fanfare();sparks();clearTimeout(fxTimer);fxTimer=setTimeout(nextFx,4200)}
+$('#fx').onclick=()=>{clearTimeout(fxTimer);nextFx()};
 
 /* ---- 画面 ---- */
 function render(){
@@ -246,59 +342,76 @@ function renderLobby(){
  $('#lplist').innerHTML=(S?S.ps:[]).map(p=>`<li><span>${esc(p.n)}</span><span class="tag">${p.b?`CPU <button class="x" data-rm="${esc(p.k)}" aria-label="外す">✕</button>`:p.k===myKey?'あなた':''}</span></li>`).join('')||'<li>ホストを探しています…</li>';
  $('#lctl').innerHTML=mode==='host'&&S?`<button class="btn" data-do="bot" ${S.ps.length>=6?'disabled':''}>CPUを追加</button><button class="btn go" data-do="start" ${S.ps.length<2?'disabled':''}>はじめる</button><button class="btn" data-do="leave">部屋を出る</button>`
   :`<span class="note">${hostGone?'ホストが部屋を出ました。':mode==='host'?'部屋を準備しています…':'ホストが開始するのを待っています…'}</span><button class="btn" data-do="leave">部屋を出る</button>`}
-function cardHTML(c,i,ok,on){return `<button class="card ${on?'sel':''}" style="--tc:${TC[c.t]}" ${i!=null?`data-i="${i}"`:''} ${ok?'':'disabled'}>${c.mp?`<span class="mp">MP${c.mp}</span>`:''}<div class="cn">${c.n}</div><div class="cv">${num(c)}</div><div class="cd">${desc(c)}</div></button>`}
+function cardHTML(c,i,ok,on){return `<button class="card r-${c.r} ${on?'sel':''}" style="--tc:${TC[c.t]};--rc:${RC[c.r]}" ${i!=null?`data-i="${i}"`:''} ${ok?'':'disabled'}><span class="rr">${c.r}</span>${c.mp?`<span class="mp">MP${c.mp}</span>`:''}<div class="cn">${c.n}</div><div class="cv">${num(c)}</div><div class="cd">${desc(c)}</div></button>`}
 function ctx(){const me=P(myKey);if(!me||!me.al||S.ph!=='play')return 'wait';if(S.pd)return S.pd.q[0]===myKey?'def':'wait';return cur().k===myKey?'turn':'wait'}
+function checkSSR(me){
+ if(!me){return}const n=ssrN(me);
+ if(ssrSeen.g!==S.g){ssrSeen={g:S.g,n:0,h:[]}}
+ const before=ssrSeen.h.slice(),got=[];for(const id of me.h){const j=before.indexOf(id);if(j>=0)before.splice(j,1);else if(C[id].r==='SSR')got.push(id)}
+ ssrSeen.h=me.h.slice();got.forEach(showSSR)}
 function renderGame(){
- const me=P(myKey),cx=ctx(),sc=sel.length===1&&me?C[me.h[sel[0]]]:null,picking=cx==='turn'&&sc&&needT(sc);
+ const me=P(myKey),cx=ctx(),cs=me?sel.map(i=>C[me.h[i]]):[];
  const k=[S.g,S.t,S.pd?S.pd.q.join():'',me?me.h.join():''].join('|');if(k!==stKey){if(stKey)sel=[],tgt=null;stKey=k}
- $('#pls').innerHTML=S.ps.map((p,i)=>{const hit=prevHp[p.k]!=null&&p.hp<prevHp[p.k];const can=picking&&p.al&&p.k!==myKey;
+ checkSSR(me);
+ const one=cx==='turn'&&cs.length===1&&cs[0].t!=='a'?cs[0]:null,combo=cx==='turn'&&comboOK(cs),picking=(one&&needT(one))||combo;
+ if(tgt&&!picking)tgt=null;
+ $('#pls').innerHTML=S.ps.map((p,i)=>{const hit=prevHp[p.k]!=null&&p.hp<prevHp[p.k];const can=picking&&p.al&&p.k!==myKey,ns=ssrN(p);
   return `<button class="pl ${S.ph==='play'&&i===S.t?'turn':''} ${p.al?'':'dead'} ${can?'pick':''} ${tgt===p.k?'tg':''} ${hit?'hit':''}" data-k="${esc(p.k)}" ${can?'':'tabindex="-1"'}>
   <div class="pn"><span>${esc(p.n)}</span><span class="tag">${p.k===myKey?'あなた':p.b?'CPU':''}</span></div>
   <div class="bar ${p.hp<=12?'low':''}"><i style="width:${Math.min(100,p.hp/40*100)}%"></i></div>
-  <div class="ps"><span>HP <b>${p.hp}</b></span><span>MP <b>${p.mp}</b></span><span>手札 ${p.h.length}</span>${p.po?'<span class="po">毒</span>':''}</div></button>`}).join('');
+  <div class="ps"><span>HP <b>${p.hp}</b></span><span>MP <b>${p.mp}</b></span><span>手札 ${p.h.length}</span>${p.po?'<span class="po">毒</span>':''}${p.sh?'<span class="sh">加護</span>':''}</div>
+  ${ns?`<span class="ssrb">SSR所持 ×${ns}</span>`:''}</button>`}).join('');
  S.ps.forEach(p=>prevHp[p.k]=p.hp);
  const sh=$('#sh'),scEl=$('#sc');
  if(S.ph==='over'){sh.textContent=S.w?`${S.w}の勝利！`:'引き分け';scEl.innerHTML=''}
- else if(S.pd){const f=P(S.pd.f),d=P(S.pd.q[0]);sh.textContent=`${f?f.n:''}の攻撃！`;scEl.innerHTML=`<div style="margin:6px 0">${esc(d?d.n:'')}が防御中…</div>`+cardHTML(C[S.pd.c],null,true,false)}
+ else if(S.pd){const f=P(S.pd.f),d=P(S.pd.q[0]);sh.textContent=`${f?f.n:''}の${S.pd.cs.length>1?'コンボ':'攻撃'}！ 攻撃${S.pd.v}`;
+  scEl.innerHTML=`<div style="margin-top:6px">${esc(d?d.n:'')}が防御中…</div><div class="mini">${S.pd.cs.map(id=>cardHTML(C[id],null,true,false)).join('')}</div>`}
  else{sh.textContent=`${cur().n}のターン`;scEl.innerHTML=''}
- $('#lg').innerHTML=S.lg.map(l=>`<li>${esc(l)}</li>`).join('');
- $('#hand').innerHTML=me?me.h.map((id,i)=>{const c=C[id];const ok=cx==='turn'?c.t!=='a'&&(c.mp||0)<=me.mp:cx==='def'?c.t==='a':false;return cardHTML(c,i,ok,sel.includes(i))}).join(''):'<p class="note">観戦中です。</p>';
+ $('#lg').innerHTML=S.lg.slice(-5).map(l=>`<li>${esc(l[1])}</li>`).join('');
+ $('#logsum').textContent=`これまでのログ（${S.lg.length}件）`;
+ const ol=$('#logl'),atEnd=ol.scrollTop+ol.clientHeight>=ol.scrollHeight-8;
+ ol.innerHTML=S.lg.map((l,i)=>`<li><span>${!i||S.lg[i-1][0]!==l[0]?(l[0]?l[0]+'手目':'開始'):''}</span><div>${esc(l[1])}</div></li>`).join('');if(atEnd)ol.scrollTop=ol.scrollHeight;
+ $('#hand').innerHTML=me?me.h.map((id,i)=>{const c=C[id];const ok=cx==='turn'||(cx==='def'&&c.t==='a');return cardHTML(c,i,ok,sel.includes(i))}).join(''):'<p class="note">観戦中です。</p>';
  let hint='',b='';
  if(S.ph==='over'){hint='ゲーム終了';b=(mode!=='guest'?`<button class="btn go" data-do="again">もう一度</button>`:'<span class="note">ホストの次のゲームを待っています</span>')+'<button class="btn" data-do="leave">やめる</button>'}
  else if(cx==='turn'){
-  if(!sc)hint='カードを1枚選ぶか、祈ってください';
-  else if(picking)hint=tgt?`【${sc.n}】を${P(tgt).n}に使う`:'相手をタップして選んでください';
-  else hint=`【${sc.n}】を使う`;
-  const ready=sc&&(!needT(sc)||tgt);
-  b=`<button class="btn go" data-do="play" ${ready?'':'disabled'}>${sc&&isAtk(sc)?(sc.all?'全員に攻撃':'攻撃'):'使う'}</button><button class="btn" data-do="pray">祈る（2枚引く）</button>`}
- else if(cx==='def'){const c=C[S.pd.c],A=sel.map(i=>C[me.h[i]]);const mir=A.some(a=>a.e==='mirror'),df=A.reduce((s,a)=>s+eff(c,a),0);
-  hint=`【${c.n}】攻撃${c.v}${EL[c.e]?'・'+EL[c.e]:''}がくる！ `+(mir?'反射の鏡ではね返す':A.length?`防御${df} → ${Math.max(0,c.v-df)}ダメージ`:'防具を選んで防ごう');
-  b=`<button class="btn go" data-do="def" ${sel.length?'':'disabled'}>防御する</button><button class="btn" data-do="take">そのまま受ける</button>`}
+  const mpOK=one&&(one.mp||0)<=me.mp;
+  if(!cs.length)hint='カードを選ぶ（武器は連番でコンボ、何枚でも捨てられる）か、祈ってください';
+  else if(combo)hint=tgt?`コンボ【${cs.map(c=>c.n).join('＋')}】攻撃${cs.reduce((s,c)=>s+c.v,0)} → ${P(tgt).n}`:`コンボ成立！ 攻撃${cs.reduce((s,c)=>s+c.v,0)}。相手をタップ`;
+  else if(cs.length>1)hint=cs.every(c=>c.t==='w')?`コンボ不成立（攻撃力が連番じゃない）。${cs.length}枚捨てることはできます`:`${cs.length}枚選択中。まとめて捨てられます`;
+  else if(!one)hint='防具は自分の番には使えません（捨てることはできます）';
+  else if(!mpOK)hint=`MPが足りません（必要MP${one.mp}）`;
+  else if(needT(one))hint=tgt?`【${one.n}】を${P(tgt).n}に使う`:'相手をタップして選んでください';
+  else hint=`【${one.n}】を使う`;
+  const ready=one&&mpOK&&(!needT(one)||tgt);
+  b=(combo?`<button class="btn cb" data-do="combo" ${tgt?'':'disabled'}>コンボ攻撃</button>`:`<button class="btn go" data-do="play" ${ready?'':'disabled'}>${one&&isAtk(one)?(one.all?'全員に攻撃':'攻撃'):'使う'}</button>`)
+   +`<button class="btn" data-do="disc" ${cs.length?'':'disabled'}>${cs.length?cs.length+'枚':''}捨てる</button><button class="btn" data-do="pray">祈る</button>`}
+ else if(cx==='def'){const at=S.pd,A=sel.map(i=>C[me.h[i]]);const mir=A.some(a=>a.e==='mirror'),df=A.reduce((s,a)=>s+eff(at,a),0);
+  hint=`攻撃${at.v}${EL[at.e]?'・'+EL[at.e]:''}がくる！ `+(me.sh&&!mir?'聖なる加護で無効にできます（防具は減りません）':mir?'反射の鏡ではね返す':A.length?`防御${df} → ${Math.max(0,at.v-df)}ダメージ`:'防具を選んで防ごう');
+  b=`<button class="btn go" data-do="def" ${sel.length?'':'disabled'}>防御する</button><button class="btn" data-do="take">${me.sh?'加護で受ける':'そのまま受ける'}</button>`}
  else{hint=me&&!me.al?'あなたは天に召されました。観戦中…':S.pd?'相手の防御を待っています…':`${cur().n}の行動を待っています…`}
  if(mode==='guest'&&hostGone){hint='ホストとの接続が切れました';b='<button class="btn" data-do="leave">部屋を出る</button>'}
  $('#hint').textContent=hint;$('#ctl').innerHTML=b+(S.ph==='play'?'<button class="btn" data-do="leave" style="margin-inline-start:auto">退出</button>':'');updTimer()}
 function updTimer(){const el=$('#tm');if(!el)return;if(!S||S.ph!=='play'||mode==='solo'){el.textContent='';return}el.textContent=`残り ${Math.max(0,Math.ceil((S.dl-Date.now())/1000))}秒`}
 
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-i],[data-k],[data-do],[data-rm]');if(!t||t.disabled)return;
+ const t=e.target.closest('[data-i],[data-k],[data-do],[data-rm]');if(!t||t.disabled||t.closest('#fx'))return;
  if(t.dataset.rm!=null&&mode==='host'){S.ps=S.ps.filter(p=>p.k!==t.dataset.rm);return sync()}
- if(t.dataset.do){const d=t.dataset.do,me=S&&P(myKey);
+ if(t.dataset.do){const d=t.dataset.do;
   if(d==='leave')return leave();
   if(d==='bot'){const used=S.ps.map(p=>p.n);const g=GODS.find(n=>!used.includes(n))||'CPU';S.ps.push({k:'cpu'+Date.now()%100000,n:g,b:1});return sync()}
   if(d==='start'){newGame(S.ps);return sync()}
   if(d==='again'){if(mode==='solo'){newGame(soloList);return render()}const b=S.ps.filter(p=>p.b).map(p=>({k:p.k,n:p.n,b:1}));S={ph:'lobby',code,ps:b};lobbyFromPeers();return sync()}
   if(d==='pray')return send({a:'pray'});
   if(d==='play'&&sel.length===1)return send({a:'play',i:sel[0],tg:tgt});
+  if(d==='combo')return send({a:'combo',is:sel.slice(),tg:tgt});
+  if(d==='disc')return send({a:'disc',is:sel.slice()});
   if(d==='def')return send({a:'def',ds:sel.slice()});
   if(d==='take')return send({a:'def',ds:[]});
   return}
  if(!S||S.ph!=='play')return;const cx=ctx();
- if(t.dataset.i!=null){const i=+t.dataset.i;
-  if(cx==='turn'){sel=sel[0]===i?[]:[i];tgt=null}
-  else if(cx==='def'){sel=sel.includes(i)?sel.filter(x=>x!==i):sel.concat(i)}
-  return render()}
- if(t.dataset.k!=null&&cx==='turn'){const me=P(myKey),c=sel.length===1?C[me.h[sel[0]]]:null,p=P(t.dataset.k);
-  if(c&&needT(c)&&p&&p.al&&p.k!==myKey){tgt=p.k;render()}}});
+ if(t.dataset.i!=null){const i=+t.dataset.i;if(cx==='turn'||cx==='def'){sel=sel.includes(i)?sel.filter(x=>x!==i):sel.concat(i)}return render()}
+ if(t.dataset.k!=null&&cx==='turn'&&t.classList.contains('pick')){tgt=t.dataset.k;render()}});
 
 setInterval(()=>{
  if(S&&S.ph==='play'&&(mode==='solo'||mode==='host')){
