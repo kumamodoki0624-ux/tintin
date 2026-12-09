@@ -77,7 +77,8 @@ button,input,select{font:inherit;font-size:16px}
   <li>全員に守護ボーナスがあります（炎 攻撃+1・水 毎ターンMP+1・木 毎ターンHP+1・光 回復+3・闇 受けるダメージ-1）。同じ属性の防具はその属性の攻撃に2倍効きます。</li>
   <li><b>死</b>属性の「死神のルーレット」は1〜6のダメージ。1でも通れば即死です。</li>
   <li><b>毒</b>は重なります。くらうたびに毎ターンのダメージが1ずつ増え、解毒すると全部消えます。</li>
-  <li>倒れてもターンは回ってきて、毎回5%の確率でHP10で復活します。</li>
+  <li>倒れてもターンは回ってきて、毎回1%の確率でHP1で復活します。</li>
+  <li>SSR以上のカードを使うと全員の画面にカットインが出ます。自分の番と攻撃されたときは音で知らせます（画面下の「音」ボタンで切りかえ）。</li>
   <li>レアリティは C・UC・R・SR・SSR・UR。SSRとURを持っている人は全員に見えます。手札はドラッグ（スマホは長押し）で並び替えられます。</li>
  </ul></details>
  <details class="rules"><summary>カード図鑑</summary><div class="dex" id="dex"></div></details>
@@ -193,6 +194,21 @@ button,input,select{font:inherit;font-size:16px}
 #rou .rn{font-family:"Dela Gothic One";font-size:110px;line-height:1;color:#ff3b3b;text-shadow:0 0 20px #ff0000aa}
 #rou .rn.stop{animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
 </style>
+<style>
+#ci{position:fixed;inset:0;z-index:48;pointer-events:none;overflow:hidden;display:grid;place-items:center}
+#ci::before{content:"";position:absolute;inset:0;background:#fff;animation:flash .45s ease-out forwards}
+#ci .lines{position:absolute;inset:-20%;background:repeating-linear-gradient(-20deg,transparent 0 34px,#ffffff55 34px 37px,transparent 37px 70px);animation:speed .35s linear infinite}
+@keyframes speed{to{transform:translateX(-140px)}}
+#ci .band{position:relative;width:140vw;transform:rotate(-8deg);background:var(--rainbow);background-size:200% 100%;padding:18px 0;box-shadow:0 0 40px #0008;animation:slash 1.9s cubic-bezier(.2,.9,.3,1) both,flow 1s linear infinite}
+#ci.ur .band{background:linear-gradient(90deg,#000,#3a2a05 30%,#f6c343 50%,#3a2a05 70%,#000);border-block:3px solid var(--gold)}
+@keyframes slash{0%{transform:rotate(-8deg) translateX(110%)}18%{transform:rotate(-8deg) translateX(0)}78%{transform:rotate(-8deg) translateX(-3%)}100%{transform:rotate(-8deg) translateX(-120%)}}
+#ci .in{display:flex;gap:18px;align-items:center;justify-content:center;color:#fff;text-shadow:0 2px 0 #000,0 0 14px #000}
+#ci .who{font-size:clamp(14px,3vw,20px);font-weight:700}
+#ci .nm{font-family:"Dela Gothic One";font-size:clamp(28px,7vw,60px);line-height:1.05}
+#ci .rk{font-family:"Dela Gothic One";font-size:clamp(20px,4vw,32px);color:#fff;background:#000;padding:2px 12px;border-radius:8px;border:2px solid #fff}
+#ci.ur .rk{color:var(--gold);border-color:var(--gold)}
+</style>
+<div id="ci" hidden aria-live="polite"><div class="lines"></div><div class="band"><div class="in"><span class="rk" id="cirk"></span><div><div class="who" id="ciwho"></div><div class="nm" id="cinm"></div></div></div></div></div>
 <div id="rou" hidden><div><b>死神のルーレット</b><div class="rn" id="rn">?</div><div class="note" id="rt" style="color:#ccc"></div></div></div>
 <div id="fx" hidden><canvas id="fxc"></canvas><div class="rays"></div><div class="fxin"><div class="fxt" id="fxt">SSR</div><div id="fxcard"></div><div class="fxs" id="fxs">激レア降臨！！</div><div class="fxn">タップで閉じる</div></div></div>
 
@@ -260,14 +276,15 @@ const P=k=>S.ps.find(p=>p.k===k),cur=()=>S.ps[S.t],alive=()=>S.ps.filter(p=>p.al
 function log(m){S.lg.push([S.n,m]);while(S.lg.length>400)S.lg.shift()}
 function give(p,n){for(let i=0;i<n&&p.h.length<10;i++)p.h.push(draw())}
 const names=ids=>ids.map(id=>C[id].n).join('＋');
+function cutin(p,ids){const top=ids.filter(x=>['SSR','UR'].includes(C[x].r)).sort((a,b)=>RL.indexOf(C[b].r)-RL.indexOf(C[a].r))[0];if(top)S.ci={id:Math.random().toString(36).slice(2,8),c:top,n:p.n}}
 function kill(p){if(!p.al||p.hp>0)return;const j=p.h.indexOf(53);
- if(j>=0){p.h.splice(j,1);p.hp=20;log(`${p.n}の【不死鳥の羽】が燃え上がり、HP20で復活！`);return}
+ if(j>=0){p.h.splice(j,1);cutin(p,[53]);p.hp=20;log(`${p.n}の【不死鳥の羽】が燃え上がり、HP20で復活！`);return}
  Object.assign(p,{hp:0,al:0,po:0,bn:0,fz:0,sh:0,lk:0});log(`${p.n}は天に召された…`)}
 function newGame(list){
  S={ph:'play',code,n:0,g:Math.random().toString(36).slice(2,8),ps:list.map(x=>({k:x.k,n:x.n,b:x.b?1:0,el:ELS[Math.random()*5|0],hp:40,mp:10,h:[],al:1,po:0,bn:0,fz:0,sh:0,lk:0})),t:0,pd:null,lg:[],w:'',dl:0};
  S.ps.forEach(p=>give(p,7));S.t=Math.random()*S.ps.length|0;log('戦いが始まった！');startTurn();lastAct=Date.now()}
 function startTurn(){S.n++;const p=cur();S.dl=Date.now()+40000;
- if(!p.al){if(Math.random()<.05){Object.assign(p,{al:1,hp:10});log(`奇跡！ ${p.n}がHP10で復活した！`)}else return nextTurn()}
+ if(!p.al){if(Math.random()<.01){Object.assign(p,{al:1,hp:1});log(`奇跡！ ${p.n}がHP1で復活した！`)}else return nextTurn()}
  p.mp=Math.min(99,p.mp+(p.el==='水'?2:1));if(p.el==='木')p.hp=Math.min(99,p.hp+1);
  if(p.po){p.hp-=p.po;log(`${p.n}は毒で${p.po}ダメージ`)}
  if(p.bn){p.hp-=2;p.bn--;log(`${p.n}はやけどで2ダメージ`)}
@@ -294,11 +311,11 @@ function act(k,a){
   const ids=is.map(i=>p.h.splice(i,1)[0]);log(`${p.n}は${ids.length}枚捨てた（${names(ids)}）`);return nextTurn()}
  if(a.a==='combo'){if(p.lk>0)return;const is=[...new Set(Array.isArray(a.is)?a.is:[])].filter(i=>Number.isInteger(i)&&C[p.h[i]]);
   const tg=P(a.tg);if(is.length!==(a.is||[]).length||!comboOK(is.map(i=>C[p.h[i]]))||!tg||!tg.al||tg===p)return;
-  const ids=is.sort((x,y)=>y-x).map(i=>p.h.splice(i,1)[0]).sort((x,y)=>C[x].v-C[y].v);return attack(p,ids,0,tg,'コンボ！')}
+  const ids=is.sort((x,y)=>y-x).map(i=>p.h.splice(i,1)[0]).sort((x,y)=>C[x].v-C[y].v);cutin(p,ids);return attack(p,ids,0,tg,'コンボ！')}
  if(a.a!=='play')return;
  const i=a.i,id=p.h[i],c=C[id];if(!c||['arm','pas'].includes(kind(c))||cost(c,p)>p.mp)return;
  let tg=null;if(needT(c)){tg=P(a.tg);if(!tg||!tg.al||tg===p)return}
- const pay=cost(c,p);p.h.splice(i,1);p.mp-=pay;const K=kind(c),others=alive().filter(x=>x!==p);
+ const pay=cost(c,p);p.h.splice(i,1);p.mp-=pay;cutin(p,[id]);const K=kind(c),others=alive().filter(x=>x!==p);
  if(c.e==='burst')return attack(p,[id],0,tg,'',pay*2);
  if(c.e==='death')return attack(p,[id],0,tg,'',1+Math.random()*6|0);
  if(K==='atk')return attack(p,[id],c.all,tg,'');
@@ -326,9 +343,9 @@ function defend(ds){
  let mpLeft=d.mp;idx=idx.filter(i=>{const c=C[d.h[i]];if((c.mp||0)>mpLeft)return false;mpLeft-=c.mp||0;return true});
  const mi=idx.find(i=>C[d.h[i]].e==='mirror');S.pd.q.shift();
  const ml=m>1?'（有利×1.5）':m<1?'（不利×0.5）':'';
- if(mi!=null){d.h.splice(mi,1);S.pd.q.unshift({k:src.k,r:d.k});log(`${d.n}の【反射の鏡】！ 攻撃${at.v}が${src.n}にはね返った`)}
+ if(mi!=null){cutin(d,[d.h[mi]]);d.h.splice(mi,1);S.pd.q.unshift({k:src.k,r:d.k});log(`${d.n}の【反射の鏡】！ 攻撃${at.v}が${src.n}にはね返った`)}
  else if(d.sh&&!at.tr){d.sh=0;log(`${d.n}は【聖なる加護】で攻撃を無効にした`)}
- else{const uids=idx.map(i=>d.h[i]),used=uids.map(x=>C[x]);idx.sort((x,y)=>y-x).forEach(i=>d.h.splice(i,1));d.mp-=used.reduce((s,c)=>s+(c.mp||0),0);
+ else{const uids=idx.map(i=>d.h[i]),used=uids.map(x=>C[x]);cutin(d,uids);idx.sort((x,y)=>y-x).forEach(i=>d.h.splice(i,1));d.mp-=used.reduce((s,c)=>s+(c.mp||0),0);
   let df=used.reduce((s,a)=>s+eff(at,a),0);if(at.pc)df=Math.floor(df/2);
   let dmg=Math.max(0,val-df);if(dmg&&d.el==='闇')dmg--;d.hp-=dmg;let ex='';
   if(dmg&&at.dth){d.hp=0;ex+='・死神の一撃で即死！'}
@@ -419,7 +436,7 @@ $('#jn').onclick=()=>{const c=$('#cd').value.trim().toUpperCase();if(/^[A-Z0-9]{
 /* ---- SSR・UR演出（引いた本人の画面だけ） ---- */
 let AC=null;const fxQ=[];let fxOn=false,fxTimer=0;
 document.addEventListener('pointerdown',()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}},{capture:true});
-function fanfare(ur){if(!AC)return;try{const t=AC.currentTime,g=AC.createGain(),len=ur?3.6:2.2;g.connect(AC.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.28,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+function fanfare(ur){if(!AC||!snd)return;try{const t=AC.currentTime,g=AC.createGain(),len=ur?3.6:2.2;g.connect(AC.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.28,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+len);
  if(ur){const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(40,t+1);o.connect(g);o.start(t);o.stop(t+1.2)}
  const notes=ur?[392,523,659,784,1047,1319,1568,2093]:[523,659,784,1047,1319,1568],st=ur?.6:0;
  notes.forEach((f,i)=>{const o=AC.createOscillator();o.type=i<notes.length-1?'triangle':'sawtooth';o.frequency.setValueAtTime(f,t+st+i*.08);o.connect(g);o.start(t+st+i*.08);o.stop(t+len)});
@@ -441,7 +458,17 @@ function nextFx(){const id=fxQ.shift();const fx=$('#fx');if(id==null){fxOn=false
  try{navigator.vibrate&&navigator.vibrate(ur?[200,60,200,60,600]:[80,40,80,40,300])}catch(e){}
  fanfare(ur);sparks(ur);clearTimeout(fxTimer);fxTimer=setTimeout(nextFx,ur?5600:4200)}
 $('#fx').onclick=()=>{clearTimeout(fxTimer);nextFx()};
-let rouSeen='',rouT=0;
+let rouSeen='',rouT=0,ciSeen=null,ciT=0,lastCx='',snd=true,tFlash=0;
+try{snd=localStorage.getItem('tr-snd')!=='0'}catch(e){}
+function tone(seq,type,vol){if(!AC||!snd)return;try{const t=AC.currentTime;seq.forEach(([f,at,len])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t+at);g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(vol||.2,t+at+.02);g.gain.exponentialRampToValueAtTime(.0001,t+at+len);o.connect(g);g.connect(AC.destination);o.start(t+at);o.stop(t+at+len+.05)})}catch(e){}}
+const sTurn=()=>tone([[784,0,.18],[1047,.14,.18],[1319,.28,.35]],'triangle',.22),sDef=()=>tone([[440,0,.12],[440,.16,.12],[330,.32,.25]],'square',.12);
+function cutIn(ci){const el=$('#ci'),c=C[ci.c],ur=c.r==='UR';el.classList.toggle('ur',ur);$('#cirk').textContent=c.r;$('#ciwho').textContent=ci.n+' が使った！';$('#cinm').textContent=c.n;
+ el.hidden=false;[el,el.querySelector('.band')].forEach(x=>{x.style.animation='none';x.offsetWidth;x.style.animation=''});
+ tone(ur?[[110,0,.5],[220,.05,.4],[1568,.2,.5],[2093,.3,.6]]:[[180,0,.25],[1200,.08,.18],[1600,.16,.3]],'sawtooth',.12);clearTimeout(ciT);ciT=setTimeout(()=>el.hidden=true,1900)}
+function notifyTurn(cx){if(cx===lastCx)return;const prev=lastCx;lastCx=cx;if(!prev)return;
+ if(cx==='turn'||cx==='def'){(cx==='turn'?sTurn:sDef)();try{navigator.vibrate&&navigator.vibrate(cx==='turn'?[60,40,60]:[120])}catch(e){}
+  if(document.hidden){clearInterval(tFlash);let on=0;const base='天界ランブル',msg=cx==='turn'?'▶ あなたの番！':'！ 攻撃されています';tFlash=setInterval(()=>{document.title=(on^=1)?msg:base},900)}}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){clearInterval(tFlash);document.title='天界ランブル'}});
 function roulette(v,who){const el=$('#rou'),rn=$('#rn');el.hidden=false;rn.classList.remove('stop');$('#rt').textContent=`${who}を狙っている…`;clearTimeout(rouT);
  const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;let n=0,delay=50;
  const tick=()=>{n++;rn.textContent=1+Math.random()*6|0;delay*=1.12;if(!quiet&&delay<420)rouT=setTimeout(tick,delay);else{rn.textContent=v;rn.classList.add('stop');$('#rt').textContent=`${v}ダメージ！ 防ぎきれなければ即死`;rouT=setTimeout(()=>el.hidden=true,1800)}};tick()}
@@ -485,6 +512,8 @@ function renderGame(){
  const me=P(myKey),cx=ctx(),cs=me?sel.map(i=>C[me.h[i]]).filter(Boolean):[];
  const k=[S.g,S.t,S.pd?JSON.stringify(S.pd.q):'',me?me.h.length:''].join('|');if(k!==stKey){if(stKey)sel=[],tgt=null;stKey=k}
  checkRare(me);
+ if(ciSeen===null)ciSeen=S.ci?S.ci.id:'';if(S.ci&&S.ci.id!==ciSeen){ciSeen=S.ci.id;cutIn(S.ci)}
+ notifyTurn(S.ph==='play'?cx:'');
  if(S.pd&&S.pd.dth&&S.pd.id!==rouSeen){rouSeen=S.pd.id;const d=P(S.pd.q[0].k);roulette(S.pd.v,d?d.n:'')}
  const one=cx==='turn'&&cs.length===1&&!['arm','pas'].includes(kind(cs[0]))?cs[0]:null,combo=cx==='turn'&&comboOK(cs),picking=(one&&needT(one))||combo;
  if(tgt&&!picking)tgt=null;
@@ -493,7 +522,7 @@ function renderGame(){
   return `<button class="pl ${S.ph==='play'&&i===S.t?'turn':''} ${p.al?'':'dead'} ${can?'pick':''} ${tgt===p.k?'tg':''} ${hit?'hit':''}" data-k="${esc(p.k)}" ${can?'':'tabindex="-1"'}>
   <div class="pn"><span>${esc(p.n)}</span><span class="tag">${elTag(p.el)} ${p.k===myKey?'あなた':p.b?'CPU':''}</span></div>
   <div class="bar ${p.hp<=12?'low':''}"><i style="width:${Math.min(100,p.hp/40*100)}%"></i></div>
-  <div class="ps">${p.al?`<span>HP <b>${p.hp}</b></span><span>MP <b>${p.mp}</b></span>`:'<span class="st">天界で復活待ち（5%）</span>'}<span>手札 ${p.h.length}</span>${st}</div>
+  <div class="ps">${p.al?`<span>HP <b>${p.hp}</b></span><span>MP <b>${p.mp}</b></span>`:'<span class="st">天界で復活待ち（1%）</span>'}<span>手札 ${p.h.length}</span>${st}</div>
   ${ns||nu?`<div class="bd">${nu?`<span class="urb">UR所持 ×${nu}</span>`:''}${ns?`<span class="ssrb">SSR所持 ×${ns}</span>`:''}</div>`:''}</button>`}).join('');
  S.ps.forEach(p=>prevHp[p.k]=p.hp);
  const sh=$('#sh'),scEl=$('#sc');
@@ -526,9 +555,9 @@ function renderGame(){
  else if(cx==='def'){const {m,val,rf}=stepInfo(),at=S.pd,A=sel.map(i=>C[me.h[i]]).filter(Boolean);const mir=A.some(a=>a.e==='mirror');let df=A.reduce((s,a)=>s+eff(at,a),0);if(at.pc)df=Math.floor(df/2);
   df=Math.min(df,99);hint=`${rf?'反射された':''}攻撃${val}${at.el?'・'+at.el:''}${m!==1?`（${ml(m)}）`:''}がくる！ `+(at.tr?'原初の剣は防御も反射も加護も効かない！':at.dth&&!A.length&&!me.sh?'1ダメでも通ったら即死！ 防具で防ごう':me.sh&&!mir?'聖なる加護で無効にできます（防具は減りません）':mir?'反射の鏡ではね返す':A.length?`防御${df} → ${Math.max(0,val-df)}ダメージ`:me.lk?'封印中：防具は1枚まで':'防具を選んで防ごう');
   b=`<button class="btn go" data-do="def" ${sel.length?'':'disabled'}>防御する</button><button class="btn" data-do="take">${me.sh?'加護で受ける':'そのまま受ける'}</button>`}
- else{hint=me&&!me.al?'あなたは天に召されました。自分の番ごとに5%で復活します…':S.pd?'相手の防御を待っています…':`${cur().n}の行動を待っています…`}
+ else{hint=me&&!me.al?'あなたは天に召されました。自分の番ごとに1%で復活します…':S.pd?'相手の防御を待っています…':`${cur().n}の行動を待っています…`}
  if(mode==='guest'&&hostGone){hint='ホストとの接続が切れました';b='<button class="btn" data-do="leaveYes">部屋を出る</button>'}
- $('#hint').textContent=hint;$('#ctl').innerHTML=b+(S.ph==='play'?'<button class="btn" data-do="leave" style="margin-inline-start:auto">退出</button>':'');updTimer()}
+ $('#hint').textContent=hint;$('#ctl').innerHTML=b+`<button class="btn" data-do="snd" style="margin-inline-start:auto" aria-pressed="${snd}">音 ${snd?'ON':'OFF'}</button>`+(S.ph==='play'?'<button class="btn" data-do="leave">退出</button>':'');updTimer()}
 function updTimer(){const el=$('#tm');if(!el)return;if(!S||S.ph!=='play'||mode==='solo'){el.textContent='';return}el.textContent=`残り ${Math.max(0,Math.ceil((S.dl-Date.now())/1000))}秒`}
 
 document.addEventListener('click',e=>{
@@ -537,6 +566,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.rm!=null&&mode==='host'){S.ps=S.ps.filter(p=>p.k!==t.dataset.rm);return sync()}
  if(t.dataset.do){const d=t.dataset.do;
   if(d==='leave'){$('#modal').hidden=false;return $('#modal [data-do=leaveNo]').focus()}
+  if(d==='snd'){snd=!snd;try{localStorage.setItem('tr-snd',snd?'1':'0')}catch(e){}if(snd)sTurn();return render()}
   if(d==='leaveNo'){$('#modal').hidden=true;return}
   if(d==='leaveYes'){$('#modal').hidden=true;return leave()}
   if(d==='bot'){const used=S.ps.map(p=>p.n);const g=GODS.find(n=>!used.includes(n))||'CPU';S.ps.push({k:'cpu'+Date.now()%100000,n:g,b:1});return sync()}
